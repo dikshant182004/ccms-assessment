@@ -1,0 +1,20 @@
+# CCMS backend + routing service dependencies
+# (versions = the ones the test suite was run with)
+fastapi==0.128.0
+uvicorn[standard]==0.44.0
+sqlalchemy==2.1.9
+alembic==1.20.1
+pydantic==2.12.5
+pydantic-settings==2.13.1
+psycopg[binary]==3.3.9
+httpx==0.28.1
+apscheduler==3.11.2
+
+# ML (e-filing routing service)
+scikit-learn==1.5.2
+joblib==1.5.3
+
+# tests
+pytest==9.0.2
+# optional: embedded PostgreSQL for running integration tests without Docker
+pgserver==0.1.4

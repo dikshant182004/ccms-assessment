@@ -1,0 +1,5 @@
+{
+  "state_threshold": 0.65,
+  "state_review_floor": 0.3,
+  "dept_threshold": 0.45
+}

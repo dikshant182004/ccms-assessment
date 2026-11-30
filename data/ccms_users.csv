@@ -1,0 +1,214 @@
+user_id,role,department,designation,mobile_whatsapp
+U1000,DEPT_ADMIN,Adi Dravidar and Tribal Welfare,"Nodal Officer, Adi Dravidar and Tribal Welfare",9770914534
+U1001,SECTION_ASO,Adi Dravidar and Tribal Welfare,"ASO, Adi Dravidar and Tribal Welfare",9289665537
+U1002,SECTION_ASO,Adi Dravidar and Tribal Welfare,"ASO, Adi Dravidar and Tribal Welfare",9193159648
+U1003,SECTION_ASO,Adi Dravidar and Tribal Welfare,"ASO, Adi Dravidar and Tribal Welfare",9402752223
+U1004,SECTION_ASO,Adi Dravidar and Tribal Welfare,"ASO, Adi Dravidar and Tribal Welfare",9957956997
+U1005,DEPT_ADMIN,Agriculture and Farmers Welfare,"Nodal Officer, Agriculture and Farmers Welfare",9807299083
+U1006,SECTION_ASO,Agriculture and Farmers Welfare,"ASO, Agriculture and Farmers Welfare",9816497176
+U1007,SECTION_ASO,Agriculture and Farmers Welfare,"ASO, Agriculture and Farmers Welfare",9914442548
+U1008,SECTION_ASO,Agriculture and Farmers Welfare,"ASO, Agriculture and Farmers Welfare",9992353898
+U1009,SECTION_ASO,Agriculture and Farmers Welfare,"ASO, Agriculture and Farmers Welfare",9072756864
+U1010,SECTION_ASO,Agriculture and Farmers Welfare,"ASO, Agriculture and Farmers Welfare",9106990852
+U1011,DEPT_ADMIN,"Animal Husbandry, Dairying and Fisheries","Nodal Officer, Animal Husbandry, Dairying and Fisheries",9731124900
+U1012,SECTION_ASO,"Animal Husbandry, Dairying and Fisheries","ASO, Animal Husbandry, Dairying and Fisheries",9097080242
+U1013,SECTION_ASO,"Animal Husbandry, Dairying and Fisheries","ASO, Animal Husbandry, Dairying and Fisheries",9382177454
+U1014,SECTION_ASO,"Animal Husbandry, Dairying and Fisheries","ASO, Animal Husbandry, Dairying and Fisheries",9005884087
+U1015,SECTION_ASO,"Animal Husbandry, Dairying and Fisheries","ASO, Animal Husbandry, Dairying and Fisheries",9141567215
+U1016,DEPT_ADMIN,Backward Classes and Minorities Welfare,"Nodal Officer, Backward Classes and Minorities Welfare",9179839004
+U1017,SECTION_ASO,Backward Classes and Minorities Welfare,"ASO, Backward Classes and Minorities Welfare",9288613727
+U1018,SECTION_ASO,Backward Classes and Minorities Welfare,"ASO, Backward Classes and Minorities Welfare",9483824674
+U1019,SECTION_ASO,Backward Classes and Minorities Welfare,"ASO, Backward Classes and Minorities Welfare",9592934423
+U1020,SECTION_ASO,Backward Classes and Minorities Welfare,"ASO, Backward Classes and Minorities Welfare",9847625936
+U1021,DEPT_ADMIN,Commercial Taxes and Registration,"Nodal Officer, Commercial Taxes and Registration",9557526201
+U1022,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9600729171
+U1023,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9766221128
+U1024,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9730971598
+U1025,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9926798679
+U1026,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9570133471
+U1027,SECTION_ASO,Commercial Taxes and Registration,"ASO, Commercial Taxes and Registration",9407523846
+U1028,DEPT_ADMIN,"Co-operation, Food and Consumer Protection","Nodal Officer, Co-operation, Food and Consumer Protection",9463405691
+U1029,SECTION_ASO,"Co-operation, Food and Consumer Protection","ASO, Co-operation, Food and Consumer Protection",9887759160
+U1030,SECTION_ASO,"Co-operation, Food and Consumer Protection","ASO, Co-operation, Food and Consumer Protection",9208334721
+U1031,SECTION_ASO,"Co-operation, Food and Consumer Protection","ASO, Co-operation, Food and Consumer Protection",9117888089
+U1032,SECTION_ASO,"Co-operation, Food and Consumer Protection","ASO, Co-operation, Food and Consumer Protection",9548557278
+U1033,SECTION_ASO,"Co-operation, Food and Consumer Protection","ASO, Co-operation, Food and Consumer Protection",9790261800
+U1034,DEPT_ADMIN,Energy,"Nodal Officer, Energy",9989870258
+U1035,SECTION_ASO,Energy,"ASO, Energy",9754741181
+U1036,SECTION_ASO,Energy,"ASO, Energy",9878855330
+U1037,SECTION_ASO,Energy,"ASO, Energy",9737761730
+U1038,SECTION_ASO,Energy,"ASO, Energy",9047145891
+U1039,SECTION_ASO,Energy,"ASO, Energy",9437886950
+U1040,SECTION_ASO,Energy,"ASO, Energy",9754791264
+U1041,SECTION_ASO,Energy,"ASO, Energy",9229704832
+U1042,DEPT_ADMIN,"Environment, Climate Change and Forests","Nodal Officer, Environment, Climate Change and Forests",9658161898
+U1043,SECTION_ASO,"Environment, Climate Change and Forests","ASO, Environment, Climate Change and Forests",9108966988
+U1044,SECTION_ASO,"Environment, Climate Change and Forests","ASO, Environment, Climate Change and Forests",9003344047
+U1045,SECTION_ASO,"Environment, Climate Change and Forests","ASO, Environment, Climate Change and Forests",9480396419
+U1046,DEPT_ADMIN,Finance,"Nodal Officer, Finance",9392634074
+U1047,SECTION_ASO,Finance,"ASO, Finance",9945488510
+U1048,SECTION_ASO,Finance,"ASO, Finance",9239900230
+U1049,SECTION_ASO,Finance,"ASO, Finance",9094980438
+U1050,DEPT_ADMIN,Handlooms and Textiles,"Nodal Officer, Handlooms and Textiles",9284544382
+U1051,SECTION_ASO,Handlooms and Textiles,"ASO, Handlooms and Textiles",9737573935
+U1052,SECTION_ASO,Handlooms and Textiles,"ASO, Handlooms and Textiles",9746036045
+U1053,DEPT_ADMIN,Health and Family Welfare,"Nodal Officer, Health and Family Welfare",9380519933
+U1054,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9404300301
+U1055,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9989627583
+U1056,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9615587385
+U1057,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9679557984
+U1058,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9452882857
+U1059,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9058097094
+U1060,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9428370891
+U1061,SECTION_ASO,Health and Family Welfare,"ASO, Health and Family Welfare",9059404916
+U1062,DEPT_ADMIN,Higher Education,"Nodal Officer, Higher Education",9988891763
+U1063,SECTION_ASO,Higher Education,"ASO, Higher Education",9805342860
+U1064,SECTION_ASO,Higher Education,"ASO, Higher Education",9100597478
+U1065,SECTION_ASO,Higher Education,"ASO, Higher Education",9868230746
+U1066,SECTION_ASO,Higher Education,"ASO, Higher Education",9750822219
+U1067,SECTION_ASO,Higher Education,"ASO, Higher Education",9092189760
+U1068,DEPT_ADMIN,Highways and Minor Ports,"Nodal Officer, Highways and Minor Ports",9003081831
+U1069,SECTION_ASO,Highways and Minor Ports,"ASO, Highways and Minor Ports",9117413349
+U1070,SECTION_ASO,Highways and Minor Ports,"ASO, Highways and Minor Ports",9289926376
+U1071,SECTION_ASO,Highways and Minor Ports,"ASO, Highways and Minor Ports",9218122871
+U1072,DEPT_ADMIN,"Home, Prohibition and Excise","Nodal Officer, Home, Prohibition and Excise",9584626193
+U1073,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9908435949
+U1074,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9869725827
+U1075,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9651970135
+U1076,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9761390030
+U1077,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9327936011
+U1078,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9853412755
+U1079,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9432531261
+U1080,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9177761379
+U1081,SECTION_ASO,"Home, Prohibition and Excise","ASO, Home, Prohibition and Excise",9248587758
+U1082,DEPT_ADMIN,Housing and Urban Development,"Nodal Officer, Housing and Urban Development",9974925134
+U1083,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9734053793
+U1084,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9333101704
+U1085,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9116939129
+U1086,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9639620111
+U1087,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9373016126
+U1088,SECTION_ASO,Housing and Urban Development,"ASO, Housing and Urban Development",9387074699
+U1089,DEPT_ADMIN,Human Resource Management,"Nodal Officer, Human Resource Management",9136728409
+U1090,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9705812832
+U1091,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9382676838
+U1092,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9072504604
+U1093,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9485517953
+U1094,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9243315391
+U1095,SECTION_ASO,Human Resource Management,"ASO, Human Resource Management",9309938653
+U1096,DEPT_ADMIN,"Industries, Investment Promotion and Commerce","Nodal Officer, Industries, Investment Promotion and Commerce",9388583780
+U1097,SECTION_ASO,"Industries, Investment Promotion and Commerce","ASO, Industries, Investment Promotion and Commerce",9662216305
+U1098,SECTION_ASO,"Industries, Investment Promotion and Commerce","ASO, Industries, Investment Promotion and Commerce",9826693219
+U1099,SECTION_ASO,"Industries, Investment Promotion and Commerce","ASO, Industries, Investment Promotion and Commerce",9973314454
+U1100,DEPT_ADMIN,Information Technology and Digital Services,"Nodal Officer, Information Technology and Digital Services",9912561359
+U1101,SECTION_ASO,Information Technology and Digital Services,"ASO, Information Technology and Digital Services",9867378704
+U1102,SECTION_ASO,Information Technology and Digital Services,"ASO, Information Technology and Digital Services",9857541872
+U1103,DEPT_ADMIN,Labour Welfare and Skill Development,"Nodal Officer, Labour Welfare and Skill Development",9579367498
+U1104,SECTION_ASO,Labour Welfare and Skill Development,"ASO, Labour Welfare and Skill Development",9498803485
+U1105,SECTION_ASO,Labour Welfare and Skill Development,"ASO, Labour Welfare and Skill Development",9429639270
+U1106,SECTION_ASO,Labour Welfare and Skill Development,"ASO, Labour Welfare and Skill Development",9522652485
+U1107,SECTION_ASO,Labour Welfare and Skill Development,"ASO, Labour Welfare and Skill Development",9743810996
+U1108,SECTION_ASO,Labour Welfare and Skill Development,"ASO, Labour Welfare and Skill Development",9328843152
+U1109,DEPT_ADMIN,Law,"Nodal Officer, Law",9937459644
+U1110,SECTION_ASO,Law,"ASO, Law",9847321805
+U1111,SECTION_ASO,Law,"ASO, Law",9257526710
+U1112,DEPT_ADMIN,"Micro, Small and Medium Enterprises","Nodal Officer, Micro, Small and Medium Enterprises",9014393283
+U1113,SECTION_ASO,"Micro, Small and Medium Enterprises","ASO, Micro, Small and Medium Enterprises",9197349263
+U1114,SECTION_ASO,"Micro, Small and Medium Enterprises","ASO, Micro, Small and Medium Enterprises",9517201390
+U1115,DEPT_ADMIN,Municipal Administration and Water Supply,"Nodal Officer, Municipal Administration and Water Supply",9693367712
+U1116,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9230136155
+U1117,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9793955106
+U1118,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9738458285
+U1119,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9060354139
+U1120,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9913200146
+U1121,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9227926920
+U1122,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9966818762
+U1123,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9505659039
+U1124,SECTION_ASO,Municipal Administration and Water Supply,"ASO, Municipal Administration and Water Supply",9857585551
+U1125,DEPT_ADMIN,Natural Resources,"Nodal Officer, Natural Resources",9775714592
+U1126,SECTION_ASO,Natural Resources,"ASO, Natural Resources",9629928966
+U1127,SECTION_ASO,Natural Resources,"ASO, Natural Resources",9427438161
+U1128,SECTION_ASO,Natural Resources,"ASO, Natural Resources",9095520557
+U1129,SECTION_ASO,Natural Resources,"ASO, Natural Resources",9209007289
+U1130,DEPT_ADMIN,Planning and Development,"Nodal Officer, Planning and Development",9300367389
+U1131,SECTION_ASO,Planning and Development,"ASO, Planning and Development",9030132721
+U1132,SECTION_ASO,Planning and Development,"ASO, Planning and Development",9966642413
+U1133,DEPT_ADMIN,Public,"Nodal Officer, Public",9015305321
+U1134,SECTION_ASO,Public,"ASO, Public",9600246169
+U1135,SECTION_ASO,Public,"ASO, Public",9541676709
+U1136,SECTION_ASO,Public,"ASO, Public",9920796587
+U1137,SECTION_ASO,Public,"ASO, Public",9021372715
+U1138,SECTION_ASO,Public,"ASO, Public",9684814503
+U1139,DEPT_ADMIN,Public Works,"Nodal Officer, Public Works",9245226248
+U1140,SECTION_ASO,Public Works,"ASO, Public Works",9763132066
+U1141,SECTION_ASO,Public Works,"ASO, Public Works",9509100336
+U1142,SECTION_ASO,Public Works,"ASO, Public Works",9421357581
+U1143,DEPT_ADMIN,Revenue and Disaster Management,"Nodal Officer, Revenue and Disaster Management",9152077023
+U1144,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9845954194
+U1145,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9206613094
+U1146,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9170856996
+U1147,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9781894304
+U1148,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9700032583
+U1149,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9936374038
+U1150,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9853201904
+U1151,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9688683473
+U1152,SECTION_ASO,Revenue and Disaster Management,"ASO, Revenue and Disaster Management",9108369130
+U1153,DEPT_ADMIN,Rural Development and Panchayat Raj,"Nodal Officer, Rural Development and Panchayat Raj",9774554607
+U1154,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9552802397
+U1155,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9529365088
+U1156,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9523363159
+U1157,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9207693688
+U1158,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9924848247
+U1159,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9428361021
+U1160,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9750070295
+U1161,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9354110254
+U1162,SECTION_ASO,Rural Development and Panchayat Raj,"ASO, Rural Development and Panchayat Raj",9064992256
+U1163,DEPT_ADMIN,School Education,"Nodal Officer, School Education",9412514537
+U1164,SECTION_ASO,School Education,"ASO, School Education",9290664976
+U1165,SECTION_ASO,School Education,"ASO, School Education",9875223667
+U1166,SECTION_ASO,School Education,"ASO, School Education",9433701934
+U1167,SECTION_ASO,School Education,"ASO, School Education",9300693394
+U1168,SECTION_ASO,School Education,"ASO, School Education",9578398658
+U1169,SECTION_ASO,School Education,"ASO, School Education",9345642764
+U1170,SECTION_ASO,School Education,"ASO, School Education",9519191649
+U1171,SECTION_ASO,School Education,"ASO, School Education",9222783542
+U1172,SECTION_ASO,School Education,"ASO, School Education",9403774780
+U1173,DEPT_ADMIN,Social Welfare and Women Empowerment,"Nodal Officer, Social Welfare and Women Empowerment",9666599920
+U1174,SECTION_ASO,Social Welfare and Women Empowerment,"ASO, Social Welfare and Women Empowerment",9484292187
+U1175,SECTION_ASO,Social Welfare and Women Empowerment,"ASO, Social Welfare and Women Empowerment",9716300216
+U1176,SECTION_ASO,Social Welfare and Women Empowerment,"ASO, Social Welfare and Women Empowerment",9776980307
+U1177,DEPT_ADMIN,Special Programme Implementation,"Nodal Officer, Special Programme Implementation",9537242264
+U1178,SECTION_ASO,Special Programme Implementation,"ASO, Special Programme Implementation",9100653548
+U1179,SECTION_ASO,Special Programme Implementation,"ASO, Special Programme Implementation",9803508437
+U1180,DEPT_ADMIN,Tamil Development and Information,"Nodal Officer, Tamil Development and Information",9810837550
+U1181,SECTION_ASO,Tamil Development and Information,"ASO, Tamil Development and Information",9798489312
+U1182,SECTION_ASO,Tamil Development and Information,"ASO, Tamil Development and Information",9437342904
+U1183,DEPT_ADMIN,"Tourism, Culture and Religious Endowments","Nodal Officer, Tourism, Culture and Religious Endowments",9542970842
+U1184,SECTION_ASO,"Tourism, Culture and Religious Endowments","ASO, Tourism, Culture and Religious Endowments",9694365017
+U1185,SECTION_ASO,"Tourism, Culture and Religious Endowments","ASO, Tourism, Culture and Religious Endowments",9656295543
+U1186,SECTION_ASO,"Tourism, Culture and Religious Endowments","ASO, Tourism, Culture and Religious Endowments",9782427848
+U1187,SECTION_ASO,"Tourism, Culture and Religious Endowments","ASO, Tourism, Culture and Religious Endowments",9759257696
+U1188,SECTION_ASO,"Tourism, Culture and Religious Endowments","ASO, Tourism, Culture and Religious Endowments",9729659597
+U1189,DEPT_ADMIN,Transport,"Nodal Officer, Transport",9454655782
+U1190,SECTION_ASO,Transport,"ASO, Transport",9929610492
+U1191,SECTION_ASO,Transport,"ASO, Transport",9439398785
+U1192,SECTION_ASO,Transport,"ASO, Transport",9816587906
+U1193,SECTION_ASO,Transport,"ASO, Transport",9395206546
+U1194,SECTION_ASO,Transport,"ASO, Transport",9721728712
+U1195,SECTION_ASO,Transport,"ASO, Transport",9357917984
+U1196,SECTION_ASO,Transport,"ASO, Transport",9417434808
+U1197,DEPT_ADMIN,Water Resources,"Nodal Officer, Water Resources",9103123528
+U1198,SECTION_ASO,Water Resources,"ASO, Water Resources",9338983729
+U1199,SECTION_ASO,Water Resources,"ASO, Water Resources",9072516845
+U1200,SECTION_ASO,Water Resources,"ASO, Water Resources",9403661136
+U1201,SECTION_ASO,Water Resources,"ASO, Water Resources",9767372756
+U1202,DEPT_ADMIN,Welfare of Differently Abled Persons,"Nodal Officer, Welfare of Differently Abled Persons",9473526107
+U1203,SECTION_ASO,Welfare of Differently Abled Persons,"ASO, Welfare of Differently Abled Persons",9262337616
+U1204,SECTION_ASO,Welfare of Differently Abled Persons,"ASO, Welfare of Differently Abled Persons",9523249558
+U1205,SECTION_ASO,Welfare of Differently Abled Persons,"ASO, Welfare of Differently Abled Persons",9121350334
+U1206,DEPT_ADMIN,Youth Welfare and Sports Development,"Nodal Officer, Youth Welfare and Sports Development",9011358695
+U1207,SECTION_ASO,Youth Welfare and Sports Development,"ASO, Youth Welfare and Sports Development",9992558042
+U1208,SECTION_ASO,Youth Welfare and Sports Development,"ASO, Youth Welfare and Sports Development",9109216336
+U1209,DEPT_ADMIN,Legislative Assembly Secretariat,"Nodal Officer, Legislative Assembly Secretariat",9977432600
+U1210,SECTION_ASO,Legislative Assembly Secretariat,"ASO, Legislative Assembly Secretariat",9748118753
+U1211,SECTION_ASO,Legislative Assembly Secretariat,"ASO, Legislative Assembly Secretariat",9988704184
+U0001,CCMS_CELL,(all),"CCMS Cell, NIC",9000000001

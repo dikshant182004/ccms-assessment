@@ -1,0 +1,129 @@
+{
+  "seed": 42,
+  "labelled_rows": 2000,
+  "state_class_balance": {
+    "Y": 1134,
+    "N": 866
+  },
+  "stage1_oof": {
+    "stratified": {
+      "threshold_0.50": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "threshold_0.65": {
+        "precision": 1.0,
+        "recall": 0.9989,
+        "f1": 0.9994
+      },
+      "confusion_matrix_NY": [
+        [
+          693,
+          0
+        ],
+        [
+          1,
+          906
+        ]
+      ],
+      "confidence_bins": {
+        "0-10%": 693,
+        "10-20%": 0,
+        "20-30%": 0,
+        "30-40%": 0,
+        "40-50%": 0,
+        "50-60%": 0,
+        "60-70%": 6,
+        "70-80%": 13,
+        "80-90%": 109,
+        "90-100%": 779
+      }
+    },
+    "grouped": {
+      "threshold_0.50": {
+        "precision": 0.7256,
+        "recall": 1.0,
+        "f1": 0.841
+      },
+      "threshold_0.61": {
+        "precision": 0.7906,
+        "recall": 0.9989,
+        "f1": 0.8826
+      },
+      "confusion_matrix_NY": [
+        [
+          453,
+          240
+        ],
+        [
+          1,
+          906
+        ]
+      ],
+      "confidence_bins": {
+        "0-10%": 45,
+        "10-20%": 1,
+        "20-30%": 58,
+        "30-40%": 99,
+        "40-50%": 147,
+        "50-60%": 84,
+        "60-70%": 153,
+        "70-80%": 50,
+        "80-90%": 215,
+        "90-100%": 748
+      }
+    }
+  },
+  "stage2_oof": {
+    "stratified": {
+      "macro_f1": 1.0,
+      "accuracy": 1.0,
+      "top2_accuracy": 1.0
+    },
+    "grouped": {
+      "macro_f1": 0.9957,
+      "accuracy": 0.9991
+    }
+  },
+  "stage1_fallback_rule_silent": {
+    "rows_rule_silent": 693,
+    "stratified": {
+      "labelled_as": {
+        "N": 693
+      },
+      "predicted_Y_at_selected_threshold": 0,
+      "false_alarm_rate": 0.0
+    },
+    "grouped": {
+      "labelled_as": {
+        "N": 693
+      },
+      "predicted_Y_at_selected_threshold": 150,
+      "false_alarm_rate": 0.2165
+    }
+  },
+  "stage1_holdout": {
+    "rows": 400,
+    "threshold": 0.65,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "confusion_matrix_NY": [
+      [
+        173,
+        0
+      ],
+      [
+        0,
+        227
+      ]
+    ]
+  },
+  "unlabelled": {
+    "rows": 500,
+    "state_respondent": 267,
+    "review_required": 0,
+    "rules_resolved_department": 267
+  }
+}
