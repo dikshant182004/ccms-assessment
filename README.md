@@ -137,8 +137,7 @@ routed to Public, hearing 2026-11-25). A dedicated historical dashboard test
 asserts the 4,997 case total, all 38 departments, Mr. Senthil's case and
 non-empty measured delay samples from the supplied data — not fabricated
 fixtures. The historical integration module imports the actual pack files,
-so it must not be replaced by mocked examples. It also reproduces the original
-failure against the supplied mock middleware and proving the fix.
+so it must not be replaced by mocked examples. The historical suite also reproduces the original failure against the supplied mock middleware and proves the fix.
 
 ## Configuration
 
@@ -166,9 +165,9 @@ rules) · `POST /api/routing/efiling-suggest` (ML service proxy) ·
 routing service: `POST /api/v1/predict`, `POST /api/v1/predict/batch`,
 `GET /health`, `GET /api/v1/rules` · frontend: `GET /` (single-page UI).
 
-Acting user: `X-Acting-User` header, validated against the users table
-(full OTP login arrives with the frontend milestone). Interactive docs at
-`/docs`.
+Demo acting user: the top-right selector sends `X-Acting-User`, validated
+against the users table for audit attribution. This is not production
+authentication or role-based authorization. Interactive docs at `/docs`.
 
 ## Docker
 
