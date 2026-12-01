@@ -500,6 +500,6 @@ $("#ask-go").onclick=()=>{ask($("#ask").value);$("#ask").value=""};
 $("#ask").addEventListener("keydown",e=>{if(e.key==="Enter"){ask($("#ask").value);$("#ask").value=""}});
 $(".sugg button").forEach(b=>b.onclick=()=>ask(b.textContent));
 initRoles().catch(e=>flash("Could not load demo officer profiles: "+e.message,true));
-
+</script>
 </body>
 </html>
