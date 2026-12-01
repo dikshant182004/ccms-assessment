@@ -113,394 +113,401 @@
     #printarea .sheet{max-width:none;padding:0;border:0}
     @page{margin:25mm}
   }
+
+  .role-switch{display:flex;align-items:center;gap:8px;font-size:.82rem}
+  #role-select{max-width:min(440px,58vw);background:#0f2540;color:#fff;border:1px solid #55708f;
+    border-radius:7px;padding:7px 10px}
+  nav button:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,
+  tr[tabindex]:focus-visible{outline:3px solid #e0a43b;outline-offset:2px}
+  .panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:14px 0}
+  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+  .metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px}
+  .metric strong{display:block;font-size:1.65rem;color:var(--navy)}
+  .metric span{font-size:.78rem;color:var(--mut)}
+  .chart-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+  .chart-card h3{margin:0 0 12px}
+  .bar-row{display:grid;grid-template-columns:minmax(100px,1.2fr) minmax(80px,2fr) 48px;
+    gap:10px;align-items:center;margin:10px 0;font-size:.8rem}
+  .bar-label{overflow-wrap:anywhere;color:#34495e}
+  .bar-track{height:12px;background:#edf1f5;border-radius:20px;overflow:hidden}
+  .bar-fill{height:100%;background:#315f89;border-radius:20px;min-width:0}
+  .bar-value{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .chart-note{font-size:.75rem;color:var(--mut);margin-top:10px;line-height:1.5}
+  .highlight{border:1px solid #d4b36e;background:#fffaf0;border-radius:10px;padding:16px}
+  .highlight h3{margin:0 0 6px}
+  .highlight .case-link{font-size:1.15rem;font-weight:700;color:var(--navy);cursor:pointer}
+  .workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+  .role-note{font-size:.78rem;color:var(--mut);margin:4px 0 12px}
+  .queue-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .queue-actions button{padding:6px 10px}
+  .review-box{border:1px solid #e4c98f;background:#fffaf0;padding:14px;border-radius:10px;margin:14px 0}
+  .review-box .acts{margin-bottom:0}
+  .pill{display:inline-block;background:#e8f0f8;border-radius:20px;padding:4px 9px;font-size:.75rem}
+  .muted{color:var(--mut)}
+  .empty-state{padding:24px;text-align:center;color:var(--mut);background:#fff;border:1px dashed var(--line);border-radius:10px}
+  .case-table tbody tr{cursor:pointer}
+  .case-table tbody tr:focus{background:#f4f8fc}
+  .table-caption{font-size:.78rem;color:var(--mut);margin:8px 0}
+  .detail-close{border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px}
+  @media(max-width:640px){
+    .bar-row{grid-template-columns:1fr 1.4fr 38px;gap:6px}
+    #role-select{max-width:65vw}
+    .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+
 </style>
 </head>
 <body>
-
 <header>
-  <h1>CCMS — Court Case Monitoring System
-      <small>Government of Tamil Nadu</small></h1>
+  <h1>CCMS — Court Case Monitoring System<small>Government of Tamil Nadu · Officer workspace demo</small></h1>
   <div class="hright">
     <span class="hdrfield"><span class="dot" id="hdot"></span><span id="htxt">checking…</span></span>
-    <span class="hdrfield">acting as
-      <input id="user" value="SYSTEM" title="Your CCMS user id (e.g. U1128); SYSTEM = no actor">
-    </span>
+    <label class="role-switch" for="role-select">Viewing as
+      <select id="role-select" aria-label="Choose demo officer view">
+        <option value="DEPUTY_SECRETARY">Deputy Secretary · Executive view</option>
+      </select>
+    </label>
   </div>
 </header>
-
-<nav>
-  <button data-tab="dash" class="on">Dashboard</button>
-  <button data-tab="cases">Cases</button>
-  <button data-tab="depts">Departments</button>
-  <button data-tab="review">Review queue</button>
+<nav aria-label="Main navigation">
+  <button data-tab="workspace" class="on">My workspace</button>
+  <button data-tab="dash" id="nav-dash">Executive dashboard</button>
+  <button data-tab="cases" id="nav-cases">All cases</button>
+  <button data-tab="depts" id="nav-depts">Departments</button>
+  <button data-tab="review" id="nav-review">Human review</button>
   <button data-tab="assist">Assistant</button>
 </nav>
-
 <main>
-  <div class="flash" id="flash"></div>
+  <div class="flash" id="flash" role="status" aria-live="polite"></div>
+  <p class="role-note">Demonstration mode: use the top-right selector to preview each officer's screen. This is a presentation switcher, not production authentication or authorization.</p>
 
-  <!-- ================= DASHBOARD ================= -->
-  <section id="tab-dash">
-    <h2>Dashboard</h2>
-    <div class="cards">
-      <div class="card click" data-go="cases"><div class="n" id="k-total">–</div><div class="l">cases in CCMS</div></div>
-      <div class="card click" data-go="hear"><div class="n" id="k-hear">–</div><div class="l">first hearings from today</div></div>
-      <div class="card click" data-go="review"><div class="n" id="k-rev">–</div><div class="l">flagged for review</div></div>
-      <div class="card click" data-go="notdec"><div class="n" id="k-nd">–</div><div class="l">not yet routed (Not Decided)</div></div>
-    </div>
-    <h3>Departments</h3>
-    <div class="tw"><table id="dtable">
-      <thead><tr><th>Department</th><th>Total cases</th><th>Open</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <h3>Newest cases</h3>
-    <div class="tw"><table id="ntable">
-      <thead><tr><th>Case no</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
+  <section id="tab-workspace">
+    <div class="workspace-head"><div><h2 id="workspace-title">My workspace</h2><p class="muted" id="workspace-description"></p></div></div>
+    <div id="workspace-metrics" class="metric-grid"></div>
+    <div id="workspace-content"></div>
   </section>
 
-  <!-- ================= CASES ================= -->
+  <section id="tab-dash" hidden>
+    <div class="workspace-head">
+      <div><h2>Deputy Secretary · Executive Dashboard</h2>
+        <p class="muted">Live case position, operational bottlenecks and department workload. Delay figures are calculated from recorded milestone timestamps.</p></div>
+      <span class="pill" id="dash-asof">Loading data…</span>
+    </div>
+    <div class="metric-grid" id="dashboard-metrics"></div>
+    <div class="panel-grid">
+      <div class="chart-card"><h3>Cases by workflow stage</h3><div id="status-chart"></div><p class="chart-note">Counts are grouped from the current cases table.</p></div>
+      <div class="chart-card"><h3>Where time is spent</h3><div id="delay-chart"></div><p class="chart-note" id="delay-method"></p></div>
+    </div>
+    <div class="panel-grid">
+      <div class="chart-card"><h3>Department workload · top 10</h3><div id="department-chart"></div></div>
+      <div class="highlight" id="senthil-highlight"><h3>Priority case · Mr. Senthil</h3><div class="muted">WP/47321/2026</div><p>Loading historical case record…</p></div>
+    </div>
+    <h3>Recently received cases</h3>
+    <div class="tw"><table class="case-table" id="recent-table"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
   <section id="tab-cases" hidden>
-    <h2>Cases</h2>
+    <h2>All cases</h2>
     <div class="toolbar">
-      <input type="search" id="f-q" placeholder="Search case no / CNR / petitioner…">
-      <select id="f-status"><option value="">— any status —</option></select>
-      <select id="f-dept"><option value="">— any department —</option></select>
+      <input type="search" id="f-q" placeholder="Search case no / CNR / petitioner…" aria-label="Search cases">
+      <select id="f-status" aria-label="Filter by workflow status"><option value="">Any status</option></select>
+      <select id="f-dept" aria-label="Filter by department"><option value="">Any department</option></select>
       <button class="pri" id="f-go">Search</button>
     </div>
-    <div class="tw"><table id="ctable">
-      <thead><tr><th>Case no</th><th>Court</th><th>Petitioner</th><th>Respondents</th>
-        <th>Department</th><th>Status</th><th>Hearing</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <div class="pager">
-      <button id="pg-prev">‹ Prev</button>
-      <span id="pg-info">page 1</span>
-      <button id="pg-next">Next ›</button>
-    </div>
+    <div class="tw"><table class="case-table" id="ctable"><thead><tr><th>Case no</th><th>Court</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>
+    <div class="pager"><button id="pg-prev">‹ Prev</button><span id="pg-info">page 1</span><button id="pg-next">Next ›</button></div>
   </section>
 
-  <!-- ================= DEPARTMENTS ================= -->
   <section id="tab-depts" hidden>
     <h2>Departments</h2>
-    <div class="tw"><table id="depttable">
-      <thead><tr><th>Department</th><th>Total cases</th><th>Open</th><th>ASOs</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
+    <div class="tw"><table id="depttable"><thead><tr><th>Department</th><th>Total cases</th><th>Open</th><th>Review</th></tr></thead><tbody></tbody></table></div>
     <div id="deptdetail"></div>
   </section>
 
-  <!-- ================= REVIEW ================= -->
   <section id="tab-review" hidden>
-    <h2>Review queue</h2>
-    <p style="color:var(--mut)">
-      Cases the system would not decide by itself: conflicting legacy assignments,
-      ambiguous respondents, or routing that needs a human. Nothing here is lost —
-      it is waiting for a decision.
-    </p>
-    <div class="tw"><table id="rtable">
-      <thead><tr><th>Case no</th><th>Why it needs review</th><th>Department</th><th>Status</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
+    <h2>Human review queue · Review queue</h2>
+    <p class="muted">Resolve ambiguous routing and historical ASO assignment conflicts explicitly. Every decision is recorded in the case event history; original legacy rows remain unchanged.</p>
+    <div class="metric-grid" id="review-metrics"></div>
+    <div class="tw"><table class="case-table" id="rtable"><thead><tr><th>Case</th><th>Reason</th><th>Department</th><th>Current ASO</th><th>Action</th></tr></thead><tbody></tbody></table></div>
   </section>
 
-  <!-- ================= ASSISTANT ================= -->
   <section id="tab-assist" hidden>
     <div class="chat">
-      <h2>Assistant</h2>
-      <p style="color:var(--mut)">
-        Ask about cases, departments, hearings or workflow. Answers are grounded in
-        CCMS records and every cited case number is checked against the database —
-        the assistant cannot invent cases. It does not give legal advice.
-      </p>
-      <div id="chatlog"></div>
+      <h2>CCMS Assistant</h2>
+      <p class="muted">Ask about cases, departments, hearings or workflow. Answers are grounded in CCMS records and cited case numbers are validated.</p>
+      <div id="chatlog" aria-live="polite"></div>
       <div class="sugg">
         <button>What is the status of WP/47321/2026?</button>
         <button>Are there cases against the Transport Department?</button>
         <button>What is listed for hearing from today?</button>
         <button>Show me the review queue</button>
       </div>
-      <div class="askrow">
-        <input id="ask" placeholder="Ask a question…" maxlength="500">
-        <button class="pri" id="ask-go">Ask</button>
-      </div>
+      <div class="askrow"><input id="ask" placeholder="Ask a question…" maxlength="500" aria-label="Ask CCMS assistant"><button class="pri" id="ask-go">Ask</button></div>
     </div>
   </section>
 </main>
 
-<!-- ================= CASE DETAIL ================= -->
-<div class="modal" id="modal">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Case details">
   <div class="sheet" id="printarea"></div>
 </div>
-
 <script>
+
 "use strict";
-const $ = (s, el=document) => el.querySelector(s);
-const $$ = (s, el=document) => [...el.querySelectorAll(s)];
-const esc = s => String(s ?? "").replace(/[&<>"']/g,
-  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fdate = d => d ? String(d).split("-").reverse().join("-") : "—";
-const STATUS = ["RECEIVED","NOT_DECIDED","AWAITING_REVIEW","WITH_DEPARTMENT","WITH_ASO",
-  "REJECTED_REASSIGNMENT_REQUIRED","WITH_LAW_OFFICER","VETTED","SECRETARY_APPROVED","COUNTER_FILED"];
-const SLABEL = {RECEIVED:"Received",NOT_DECIDED:"Not decided",AWAITING_REVIEW:"Awaiting review",
-  WITH_DEPARTMENT:"With department",WITH_ASO:"With ASO",REJECTED_REASSIGNMENT_REQUIRED:"Rejected / reassign",
-  WITH_LAW_OFFICER:"With law officer",VETTED:"Vetted",SECRETARY_APPROVED:"Secretary approved",
-  COUNTER_FILED:"Counter filed"};
-const bcls = s => "badge b-" + ({NOT_DECIDED:"notdec",AWAITING_REVIEW:"review",WITH_DEPARTMENT:"dept",
-  WITH_ASO:"aso",REJECTED_REASSIGNMENT_REQUIRED:"rej",WITH_LAW_OFFICER:"law",VETTED:"vet",
-  SECRETARY_APPROVED:"sec",COUNTER_FILED:"filed"}[s] || "received");
-const badge = s => `<span class="${bcls(s)}">${esc(SLABEL[s]||s)}</span>`;
-
-function api(path, opts={}) {
-  const h = {"Content-Type":"application/json","X-Acting-User": $("#user").value.trim() || "SYSTEM"};
-  return fetch("/api" + path, {...opts, headers:{...h, ...(opts.headers||{})}})
-    .then(async r => {
-      if (!r.ok) { let d=""; try { d=(await r.json()).detail; } catch(e){}
-        throw new Error(d || (r.status+" "+r.statusText)); }
-      return r.status === 204 ? null : r.json();
-    });
+const $=(s,el=document)=>el.querySelector(s);
+const queryAll=(s,el=document)=>[...el.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fdate=d=>d?String(d).split("-").reverse().join("-"):"—";
+const STATUS=["RECEIVED","NOT_DECIDED","AWAITING_REVIEW","WITH_DEPARTMENT","WITH_ASO","REJECTED_REASSIGNMENT_REQUIRED","WITH_LAW_OFFICER","VETTED","SECRETARY_APPROVED","COUNTER_FILED"];
+const SLABEL={RECEIVED:"Received",NOT_DECIDED:"Not decided",AWAITING_REVIEW:"Awaiting review",WITH_DEPARTMENT:"With department",WITH_ASO:"With ASO",REJECTED_REASSIGNMENT_REQUIRED:"Rejected / reassign",WITH_LAW_OFFICER:"With law officer",VETTED:"Vetted",SECRETARY_APPROVED:"Secretary approved",COUNTER_FILED:"Counter filed"};
+const bcls=s=>"badge b-"+({NOT_DECIDED:"notdec",AWAITING_REVIEW:"review",WITH_DEPARTMENT:"dept",WITH_ASO:"aso",REJECTED_REASSIGNMENT_REQUIRED:"rej",WITH_LAW_OFFICER:"law",VETTED:"vet",SECRETARY_APPROVED:"sec",COUNTER_FILED:"filed"}[s]||"received");
+const badge=s=>'<span class="'+bcls(s)+'">'+esc(SLABEL[s]||s)+'</span>';
+let users=[], profile={user_id:"",role:"DEPUTY_SECRETARY",department:null,designation:"Deputy Secretary"};
+const state={page:1,caseRows:[]};
+function api(path,opts={}){
+  const headers={"Content-Type":"application/json","X-Acting-User":profile.user_id||"SYSTEM"};
+  return fetch("/api"+path,{...opts,headers:{...headers,...(opts.headers||{})}}).then(async r=>{
+    if(!r.ok){let d="";try{d=(await r.json()).detail}catch(e){}throw new Error(typeof d==="string"?d:(r.status+" "+r.statusText))}
+    return r.status===204?null:r.json();
+  });
 }
-function flash(msg, bad=false){ const f=$("#flash"); f.textContent=msg;
-  f.className="flash on"+(bad?" bad":""); setTimeout(()=>f.classList.remove("on"), 4000); }
-
-/* ---------------- tabs ---------------- */
+function flash(msg,bad=false){const f=$("#flash");f.textContent=msg;f.className="flash on"+(bad?" bad":"");}
+function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")}
+function roleName(role){return ({DEPT_ADMIN:"Nodal officer",SECTION_ASO:"Section ASO",CCMS_CELL:"CCMS cell",DEPUTY_SECRETARY:"Deputy Secretary"})[role]||role}
+function setProfile(value){
+  if(value==="DEPUTY_SECRETARY")profile={user_id:"",role:value,department:null,designation:"Deputy Secretary"};
+  else {const u=users.find(x=>x.user_id===value);if(!u)return;profile={...u};}
+  $("#nav-dash").hidden=profile.role!=="DEPUTY_SECRETARY";
+  const officerScoped=profile.role==="DEPT_ADMIN"||profile.role==="SECTION_ASO";
+  $("#nav-cases").hidden=officerScoped;
+  $("#nav-depts").hidden=officerScoped;
+  $("#nav-review").hidden=!(profile.role==="CCMS_CELL"||profile.role==="DEPUTY_SECRETARY");
+  $("#role-select").setAttribute("aria-label","Preview "+roleName(profile.role)+" screen");
+  tab("workspace");
+}
+async function initRoles(){
+  users=await api("/demo/users");
+  const sel=$("#role-select");
+  sel.innerHTML='<option value="DEPUTY_SECRETARY">Deputy Secretary · Executive view</option>';
+  const groups=[["DEPT_ADMIN","Nodal officers"],["SECTION_ASO","Section ASOs"],["CCMS_CELL","CCMS cell"]];
+  groups.forEach(g=>{
+    const rows=users.filter(u=>u.role===g[0]);if(!rows.length)return;
+    const opt=document.createElement("optgroup");opt.label=g[1];
+    rows.forEach(u=>{const o=document.createElement("option");o.value=u.user_id;o.textContent=u.designation+" · "+(u.department||u.user_id);opt.appendChild(o)});
+    sel.appendChild(opt);
+  });
+  sel.onchange=()=>setProfile(sel.value);
+  setProfile("DEPUTY_SECRETARY");
+}
 function tab(name){
-  $$("nav button").forEach(b => b.classList.toggle("on", b.dataset.tab===name.split(":")[0]));
-  ["dash","cases","depts","review","assist"].forEach(t =>
-    $("#tab-"+t).hidden = !(t === name.split(":")[0]));
-  if (name==="dash") loadDash();
-  if (name==="cases") { loadDeptSelect(); loadCases(); }
-  if (name==="depts") loadDepts();
-  if (name==="review") loadReview();
-  if (name==="hear") { hearingSearch(); }
-  if (name==="notdec") { statusSearch("NOT_DECIDED"); }
-  if (name.split(":")[0]==="dept") deptDetail(name.split(":")[1]);
+  queryAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  ["workspace","dash","cases","depts","review","assist"].forEach(t=>$("#tab-"+t).hidden=t!==name);
+  if(name==="workspace")loadWorkspace();
+  if(name==="dash")loadDash();
+  if(name==="cases"){loadDeptSelect();loadCases()}
+  if(name==="depts")loadDepts();
+  if(name==="review")loadReview();
 }
-$$("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
-$(".cards").addEventListener("click", e => {
-  const c = e.target.closest(".card.click"); if (c) tab(c.dataset.go);
-});
+queryAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+(async()=>{try{const h=await(await fetch("/api/health")).json();$("#hdot").className="dot"+(h.status==="ok"?" ok":"");$("#htxt").textContent=h.status==="ok"?"CCMS online":"database unreachable"}catch(e){$("#htxt").textContent="offline"}})();
 
-/* ---------------- health ---------------- */
-(async () => {
-  try { const h = await (await fetch("/api/health")).json();
-    $("#hdot").className = "dot"+(h.status==="ok"?" ok":"");
-    $("#htxt").textContent = h.status==="ok" ? "CCMS online" : "database unreachable";
-  } catch(e){ $("#htxt").textContent = "offline"; }
-})();
-
-/* ---------------- dashboard ---------------- */
+function metric(label,value){return '<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>'}
+function caseRow(c,cols){
+  return '<tr tabindex="0" role="button" aria-label="Open case '+esc(c.case_no)+'" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase('+c.id+')}">'+
+    '<td class="cno">'+esc(c.case_no)+'</td>'+
+    (cols.includes("petitioner")?'<td>'+esc(c.petitioner_name)+'</td>':'')+
+    (cols.includes("court")?'<td>'+esc(c.court)+'</td>':'')+
+    '<td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.first_hearing_date)+'</td></tr>';
+}
+function renderCaseTable(rows,target,cols){
+  const body=$(target+" tbody");
+  if(!rows.length){body.innerHTML='<tr><td colspan="6" class="empty">No cases in this view.</td></tr>';return}
+  body.innerHTML=rows.map(c=>caseRow(c,cols)).join("");
+}
+async function loadWorkspace(){
+  const title=$("#workspace-title"),desc=$("#workspace-description"),metrics=$("#workspace-metrics"),content=$("#workspace-content");
+  if(profile.role==="DEPUTY_SECRETARY"){
+    title.textContent="Deputy Secretary · Executive workspace";
+    desc.textContent="Use the Executive dashboard for the live overview, workflow bottlenecks and priority case.";
+    metrics.innerHTML=metric("Total cases","…")+metric("Cases needing review","…")+metric("Overdue counter deadlines","…");
+    content.innerHTML='<div class="empty-state">Your executive overview is ready. Open <b>Executive dashboard</b> for status charts, department workload, measured delay analysis and Mr. Senthil’s case.</div>';
+    try{const d=await api("/dashboard/summary");metrics.innerHTML=metric("Total cases",d.totals.cases.toLocaleString())+metric("Cases needing review",d.totals.needs_review.toLocaleString())+metric("Overdue counter deadlines",d.totals.overdue_counters.toLocaleString())}catch(e){flash(e.message,true)}
+  }else if(profile.role==="DEPT_ADMIN"){
+    title.textContent="Nodal officer workspace";
+    desc.textContent=profile.department+" · Review newly routed cases, handle ASO rejections and assign cases to section ASOs.";
+    await loadNodalWorkspace(metrics,content);
+  }else if(profile.role==="SECTION_ASO"){
+    title.textContent="Section ASO workspace";
+    desc.textContent=(profile.designation||"Section ASO")+" · Your active case assignments and next workflow actions.";
+    await loadAsoWorkspace(metrics,content);
+  }else{
+    title.textContent="CCMS cell workspace";
+    desc.textContent="Resolve unrouted and ambiguous cases, and adjudicate legacy assignment conflicts.";
+    const rows=await api("/review/queue");
+    metrics.innerHTML=metric("Cases awaiting review",rows.length);
+    content.innerHTML='<div class="tw"><table class="case-table" id="cell-review"><thead><tr><th>Case</th><th>Reason</th><th>Department</th><th>Status</th></tr></thead><tbody></tbody></table></div>';
+    $("#cell-review tbody").innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.review_reason||"—")+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">No pending human reviews.</td></tr>';
+  }
+}
+async function loadNodalWorkspace(metrics,content){
+  if(!profile.department){metrics.innerHTML="";content.innerHTML='<div class="empty-state">No department is linked to this demo officer.</div>';return}
+  const path="/departments/"+encodeURIComponent(profile.department);
+  const [queue,all,asos,deptStats]=await Promise.all([api(path+"/queue"),api(path+"/cases?page_size=200"),api(path+"/asos"),api("/departments")]);
+  const dept=deptStats.find(x=>x.name===profile.department);
+  const returned=queue.filter(c=>c.status==="REJECTED_REASSIGNMENT_REQUIRED").length;
+  metrics.innerHTML=metric("Cases in department",dept?dept.total_cases:all.length)+metric("Need nodal action",queue.length)+metric("Returned by section",returned)+metric("Available section ASOs",asos.length);
+  content.innerHTML='<h3>Incoming and returned cases</h3><p class="table-caption">These cases need nodal review or reassignment. Open a case to inspect its history and assign a section ASO.</p><div class="tw"><table class="case-table" id="nodal-queue"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div><h3>Recent department cases (up to 200)</h3><div class="tw"><table class="case-table" id="nodal-all"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
+  renderCaseTable(queue,"#nodal-queue",["petitioner"]);
+  renderCaseTable(all,"#nodal-all",["petitioner"]);
+}
+async function loadAsoWorkspace(metrics,content){
+  const rows=await api("/cases?assigned_to="+encodeURIComponent(profile.user_id)+"&page_size=200");
+  const active=rows.filter(c=>c.status==="WITH_ASO").length;
+  const vetting=rows.filter(c=>c.status==="WITH_LAW_OFFICER").length;
+  const overdue=rows.filter(c=>c.ca_due_date&&c.ca_due_date<today()&&c.status!=="COUNTER_FILED").length;
+  metrics.innerHTML=metric("Cases assigned to you",rows.length)+metric("Drafting / action pending",active)+metric("With law officer",vetting)+metric("Overdue counter deadlines",overdue);
+  content.innerHTML='<h3>Your assigned cases (up to 200)</h3><p class="table-caption">Only cases with an active assignment to '+esc(profile.user_id)+' are shown. Open a case to record permitted ASO actions.</p><div class="tw"><table class="case-table" id="aso-cases"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
+  renderCaseTable(rows,"#aso-cases",["petitioner"]);
+}
 async function loadDash(){
-  const [depts, hear, rev, nd, recent] = await Promise.all([
-    api("/departments"), api("/cases?hearing_from="+today()+"&page_size=500"),
-    api("/cases?needs_review=true&page_size=500"),
-    api("/cases?status=NOT_DECIDED&page_size=500"),
-    api("/cases?page_size=10")
-  ]);
-  const total = depts.reduce((s,d)=>s+d.total_cases,0);
-  $("#k-total").textContent = total.toLocaleString();
-  $("#k-hear").textContent = hear.length>=500?"500+":hear.length;
-  $("#k-rev").textContent = rev.length>=500?"500+":rev.length;
-  $("#k-nd").textContent = nd.length>=500?"500+":nd.length;
-  $("#dtable tbody").innerHTML = depts.map(d =>
-    `<tr onclick='tab("dept:${esc(d.name)}")'><td>${esc(d.name)}</td>
-     <td>${d.total_cases}</td><td>${d.open_cases}</td></tr>`).join("");
-  $("#ntable tbody").innerHTML = recent.map(rowHtml).join("");
+  try{
+    const d=await api("/dashboard/summary"),t=d.totals;
+    $("#dash-asof").textContent="As of "+fdate(d.as_of);
+    $("#dashboard-metrics").innerHTML=metric("Total cases",t.cases.toLocaleString())+metric("Open cases",t.open.toLocaleString())+metric("Needs human review",t.needs_review.toLocaleString())+metric("Not decided",t.not_decided.toLocaleString())+metric("Hearings today",t.hearings_today.toLocaleString())+metric("Hearings in next 7 days",t.hearings_next_7_days.toLocaleString())+metric("Overdue counter deadlines",t.overdue_counters.toLocaleString());
+    const status=d.status_counts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count),smax=Math.max(1,...status.map(x=>x.count));
+    $("#status-chart").innerHTML=status.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(SLABEL[x.status]||x.status)+'</span><div class="bar-track" role="img" aria-label="'+esc(x.count)+' cases"><div class="bar-fill" style="width:'+(100*x.count/smax)+'%"></div></div><span class="bar-value">'+x.count+'</span></div>').join("")||'<div class="empty">No case records.</div>';
+    const delays=d.delays.filter(x=>x.sample_count>0),dmax=Math.max(1,...delays.map(x=>x.median_days||0));
+    $("#delay-chart").innerHTML=delays.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(x.stage)+' <small>n='+x.sample_count+'</small></span><div class="bar-track" role="img" aria-label="Median '+x.median_days+' days from '+x.sample_count+' observations"><div class="bar-fill" style="width:'+(100*(x.median_days||0)/dmax)+'%"></div></div><span class="bar-value">'+x.median_days+'d</span></div>').join("")||'<div class="empty">No complete timestamp pairs are available yet.</div>';
+    $("#delay-method").textContent=d.delay_method+" Sample count is shown beside each stage; incomplete pairs are excluded.";
+    const top=d.departments.slice(0,10),m=Math.max(1,...top.map(x=>x.total));
+    $("#department-chart").innerHTML=top.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(x.name)+'</span><div class="bar-track" role="img" aria-label="'+x.total+' cases"><div class="bar-fill" style="width:'+(100*x.total/m)+'%"></div></div><span class="bar-value">'+x.total+'</span></div>').join("");
+    if(d.senthil_case){
+      const c=d.senthil_case;
+      $("#senthil-highlight").innerHTML='<h3>Priority case · Mr. Senthil</h3><button class="case-link" onclick="openCase('+c.id+')">'+esc(c.case_no)+'</button><p><b>'+esc(c.petitioner_name)+'</b></p><p>'+esc(c.department||"Department not assigned")+' · '+badge(c.status)+'</p><p class="muted">First hearing: '+fdate(c.hearing_date)+'</p>';
+    }else{$("#senthil-highlight").innerHTML='<h3>Priority case · Mr. Senthil</h3><p class="muted">WP/47321/2026 is not present in the current database.</p>'}
+    $("#recent-table tbody").innerHTML=d.recent_cases.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.hearing_date)+'</td></tr>').join("");
+  }catch(e){flash("Dashboard could not load: "+e.message,true)}
 }
-function today(){ return new Date().toISOString().slice(0,10); }
 
-/* ---------------- cases list ---------------- */
-const state = {page:1};
-function rowHtml(c){
-  return `<tr onclick="openCase(${c.id})">
-    <td class="cno">${esc(c.case_no)}</td><td>${esc(c.court)}</td>
-    <td class="ell" title="${esc(c.petitioner_name)}">${esc(c.petitioner_name)}</td>
-    <td class="ell" title="${esc(c.respondents)}">${esc(c.respondents)}</td>
-    <td>${esc(c.routed_department||"—")}</td><td>${badge(c.status)}</td>
-    <td>${fdate(c.first_hearing_date)}</td></tr>`;
+const stateStatus=$("#f-status");
+STATUS.forEach(s=>stateStatus.insertAdjacentHTML("beforeend",'<option value="'+s+'">'+SLABEL[s]+'</option>'));
+async function loadDeptSelect(){
+  if($("#f-dept").options.length>1)return;
+  (await api("/departments")).forEach(d=>$("#f-dept").insertAdjacentHTML("beforeend",'<option value="'+esc(d.name)+'">'+esc(d.name)+'</option>'));
 }
 async function loadCases(){
-  const p = new URLSearchParams({page:state.page, page_size:25});
-  if ($("#f-q").value.trim()) p.set("q", $("#f-q").value.trim());
-  if ($("#f-status").value) p.set("status", $("#f-status").value);
-  if ($("#f-dept").value) p.set("department", $("#f-dept").value);
-  const rows = await api("/cases?"+p);
-  $("#ctable tbody").innerHTML = rows.length
-    ? rows.map(rowHtml).join("")
-    : `<tr><td colspan="7" class="empty">No cases match.</td></tr>`;
-  $("#pg-info").textContent = "page "+state.page;
-  $("#pg-prev").disabled = state.page<=1;
-  $("#pg-next").disabled = rows.length<25;
+  const p=new URLSearchParams({page:state.page,page_size:25});
+  if($("#f-q").value.trim())p.set("q",$("#f-q").value.trim());
+  if($("#f-status").value)p.set("status",$("#f-status").value);
+  if($("#f-dept").value)p.set("department",$("#f-dept").value);
+  const rows=await api("/cases?"+p);state.caseRows=rows;
+  const body=$("#ctable tbody");
+  body.innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.court)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.first_hearing_date)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No cases match.</td></tr>';
+  $("#pg-info").textContent="page "+state.page;$("#pg-prev").disabled=state.page<=1;$("#pg-next").disabled=rows.length<25;
 }
-$("#f-go").onclick = () => { state.page=1; loadCases(); };
-$("#f-q").addEventListener("keydown", e => { if(e.key==="Enter") {state.page=1; loadCases();} });
-$("#pg-prev").onclick = () => { if(state.page>1){state.page--; loadCases();} };
-$("#pg-next").onclick = () => { state.page++; loadCases(); };
-STATUS.forEach(s => $("#f-status").insertAdjacentHTML("beforeend",
-  `<option value="${s}">${SLABEL[s]}</option>`));
-async function loadDeptSelect(){
-  if ($("#f-dept").options.length>1) return;
-  (await api("/departments")).forEach(d =>
-    $("#f-dept").insertAdjacentHTML("beforeend", `<option>${esc(d.name)}</option>`));
-}
-function hearingSearch(){ tab("cases"); loadCases().then(()=>{}); 
-  $("#f-status").value=""; const u=new URL(location); location.hash=""; 
-  // reuse the cases tab: set the hearing filter via a direct query
-  state.page=1; api("/cases?hearing_from="+today()+"&page_size=25").then(rows=>{
-    $("#ctable tbody").innerHTML = rows.length? rows.map(rowHtml).join("")
-      : `<tr><td colspan="7" class="empty">No hearings from today.</td></tr>`;
-    $("#pg-info").textContent="hearings · page 1"; $("#pg-prev").disabled=true; $("#pg-next").disabled=rows.length<25;
-  });
-}
-function statusSearch(s){ tab("cases"); $("#f-status").value=s; state.page=1; loadCases(); }
+$("#f-go").onclick=()=>{state.page=1;loadCases().catch(e=>flash(e.message,true))};
+$("#f-q").addEventListener("keydown",e=>{if(e.key==="Enter"){state.page=1;loadCases().catch(x=>flash(x.message,true))}});
+$("#pg-prev").onclick=()=>{if(state.page>1){state.page--;loadCases().catch(e=>flash(e.message,true))}};
+$("#pg-next").onclick=()=>{state.page++;loadCases().catch(e=>flash(e.message,true))};
 
-/* ---------------- departments ---------------- */
 async function loadDepts(){
-  const depts = await api("/departments");
-  $("#depttable tbody").innerHTML = depts.map(d =>
-    `<tr onclick='tab("dept:${esc(d.name)}")'><td>${esc(d.name)}</td>
-     <td>${d.total_cases}</td><td>${d.open_cases}</td><td>—</td></tr>`).join("");
+  const ds=await api("/departments");
+  $("#depttable tbody").innerHTML=ds.map(d=>'<tr tabindex="0" role="button" onclick="deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')" onkeydown="if(event.key===\'Enter\')deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')"><td>'+esc(d.name)+'</td><td>'+d.total_cases+'</td><td>'+d.open_cases+'</td><td>'+((d.total_cases-d.open_cases)||0)+'</td></tr>').join("");
 }
 async function deptDetail(name){
-  tab("depts");
-  const [cases, asos] = await Promise.all([
-    api("/departments/"+encodeURIComponent(name)+"/cases?page_size=50"),
-    api("/departments/"+encodeURIComponent(name)+"/asos")
-  ]);
-  $("#deptdetail").innerHTML = `
-    <h3>${esc(name)} — section ASOs</h3>
-    <div class="tw"><table><thead><tr><th>User</th><th>Designation</th></tr></thead>
-      <tbody>${asos.map(a=>`<tr><td>${esc(a.user_id)}</td><td>${esc(a.designation||"—")}</td></tr>`).join("")}</tbody>
-    </table></div>
-    <h3>${esc(name)} — queue (up to 50)</h3>
-    <div class="tw"><table><thead><tr><th>Case no</th><th>Petitioner</th><th>Status</th><th>Hearing</th></tr></thead>
-      <tbody>${cases.length?cases.map(c=>`<tr onclick="openCase(${c.id})">
-        <td class="cno">${esc(c.case_no)}</td><td class="ell">${esc(c.petitioner_name)}</td>
-        <td>${badge(c.status)}</td><td>${fdate(c.first_hearing_date)}</td></tr>`).join("")
-        :`<tr><td colspan="4" class="empty">No cases.</td></tr>`}</tbody></table></div>`;
+  const [rows,asos]=await Promise.all([api("/departments/"+encodeURIComponent(name)+"/cases?page_size=100"),api("/departments/"+encodeURIComponent(name)+"/asos")]);
+  $("#deptdetail").innerHTML='<h3>'+esc(name)+' · Section ASOs</h3><p class="muted">'+asos.length+' ASOs listed</p><div class="tw"><table><thead><tr><th>ASO</th><th>Designation</th></tr></thead><tbody>'+asos.map(a=>'<tr><td>'+esc(a.user_id)+'</td><td>'+esc(a.designation||"—")+'</td></tr>').join("")+'</tbody></table></div><h3>Department cases</h3><div class="tw"><table class="case-table" id="dept-cases"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
+  renderCaseTable(rows,"#dept-cases",["petitioner"]);
 }
-
-/* ---------------- review queue ---------------- */
 async function loadReview(){
-  const rows = await api("/cases?needs_review=true&page_size=100");
-  $("#rtable tbody").innerHTML = rows.length ? rows.map(c =>
-    `<tr onclick="openCase(${c.id})"><td class="cno">${esc(c.case_no)}</td>
-     <td>${esc(c.review_reason||"—")}</td>
-     <td>${esc(c.routed_department||"—")}</td><td>${badge(c.status)}</td></tr>`).join("")
-    : `<tr><td colspan="4" class="empty">Nothing waiting for review.</td></tr>`;
+  const rows=await api("/review/queue");
+  $("#review-metrics").innerHTML=metric("Awaiting human decision",rows.length)+metric("Legacy assignment conflicts",rows.filter(c=>c.review_reason==="CONFLICTING_LEGACY_ASSIGNMENTS").length)+metric("Routing / other review",rows.filter(c=>c.review_reason!=="CONFLICTING_LEGACY_ASSIGNMENTS").length);
+  $("#rtable tbody").innerHTML=rows.length?rows.map(c=>'<tr><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.review_reason||"Manual review")+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+esc(c.aso_user_id||"—")+'</td><td><button class="sec" onclick="openCase('+c.id+')">Review case</button></td></tr>').join(""):'<tr><td colspan="5" class="empty">No pending cases. All review decisions are up to date.</td></tr>';
 }
 
-/* ---------------- case detail + actions ---------------- */
+function detailActionMarkup(c){
+  if(profile.role==="DEPT_ADMIN"&&profile.department===c.routed_department&&["WITH_DEPARTMENT","REJECTED_REASSIGNMENT_REQUIRED"].includes(c.status)){
+    return '<div class="acts noprint"><label for="a-aso">Assign to section ASO</label><select id="a-aso"><option value="">Choose ASO…</option></select><button class="pri" onclick="assignFromDetail('+c.id+')">Assign case</button></div>';
+  }
+  if(profile.role==="SECTION_ASO"&&profile.user_id===c.aso_user_id&&c.status==="WITH_ASO"){
+    return '<div class="acts noprint"><input id="a-rej" placeholder="Reason if not our subject" aria-label="Rejection reason"><button class="sec" onclick="act('+c.id+',\'reject\',{reason:$(\'#a-rej\').value})">Return to nodal officer</button><button class="pri" onclick="act('+c.id+',\'milestone\',{milestone:\'sent_for_vetting\'})">Send draft for vetting</button></div>';
+  }
+  if(profile.role==="CCMS_CELL"&&c.status!=="COUNTER_FILED"){
+    return '<div class="acts noprint"><label for="a-dept">Manual department routing</label><select id="a-dept"><option value="">Choose department…</option></select><button class="pri" onclick="act('+c.id+',\'route\',{department:$(\'#a-dept\').value})">Route case</button></div>';
+  }
+  return '<p class="role-note">Read-only in this demo role, or no action is available at the current workflow stage.</p>';
+}
+async function assignFromDetail(id){
+  const aso=$("#a-aso").value;if(!aso)return flash("Choose an ASO first.",true);
+  await act(id,"assign-aso",{aso_user_id:aso});
+}
+async function renderReviewResolution(c){
+  if(profile.role!=="CCMS_CELL"||!c.needs_review)return "";
+  const options=await api("/review/"+c.id+"/options");
+  let decision="";
+  if(c.review_reason==="CONFLICTING_LEGACY_ASSIGNMENTS"){
+    decision='<label for="review-aso">Choose the ASO to retain</label><select id="review-aso"><option value="">Choose from conflicting legacy ASOs…</option>'+options.candidates.map(x=>'<option value="'+esc(x.user_id)+'"'+(x.is_current?' selected':'')+'>'+esc(x.user_id+' · '+(x.designation||"ASO"))+'</option>').join("")+'</select>';
+  }else{
+    const ds=await api("/departments");
+    decision='<label for="review-dept">Confirm or select department</label><select id="review-dept"><option value="">Choose department…</option>'+ds.map(x=>'<option value="'+esc(x.name)+'"'+(x.name===c.routed_department?' selected':'')+'>'+esc(x.name)+'</option>').join("")+'</select>';
+  }
+  return '<div class="review-box noprint"><h3>Human review decision</h3><p class="muted">Choose a resolution and record why. The original imported rows remain untouched.</p><div class="acts">'+decision+'<input id="review-note" maxlength="500" placeholder="Decision note (min 5 characters)" aria-label="Human review decision note"><button class="pri" onclick="resolveReview('+c.id+',\''+esc(c.review_reason||"")+'\')">Confirm decision</button></div></div>';
+}
 async function openCase(id){
-  const c = await api("/cases/"+id);
-  const proc = (c.proceedings||[]).map(p=>
-    `<tr><td>${esc(p.case_no)}${p.is_main?" (main)":""}</td><td>${esc(p.cnr)}</td>
-     <td>${fdate(p.first_hearing_date)}</td></tr>`).join("");
-  const evs = [...(c.events||[])].reverse().map(e=>
-    `<div class="ev"><b>${esc(e.event_type)}</b> · ${esc(e.actor||"—")}<br>
-     <span>${esc(new Date(e.created_at).toLocaleString())}</span></div>`).join("");
-  const assigns = (c.assignments||[]).map(a=>
-    `<tr><td>${esc(a.aso_user_id)}</td><td>${esc(a.status)}</td>
-     <td>${esc(new Date(a.assigned_at).toLocaleDateString())}</td>
-     <td>${esc(a.release_reason||"—")}</td></tr>`).join("");
-  $("#printarea").innerHTML = `
-    <div class="xrow"><h2 style="margin:0">${esc(c.case_no)}
-      ${badge(c.status)}</h2>
-      <button class="sec noprint" onclick="window.print()">🖨 Print</button></div>
-    <p style="color:var(--mut);margin:4px 0 0">CNR ${esc(c.cnr)} · ${esc(c.court)} ·
-      ${esc(c.case_type)} · received ${esc(new Date(c.received_at).toLocaleDateString())} (${esc(c.received_via)})</p>
-    <div class="kv">
-      <b>Department</b><div>${esc(c.routed_department||"NOT DECIDED")}
-        ${c.routing_reason?`<span style="color:var(--mut)"> — ${esc(c.routing_reason)}</span>`:""}</div>
-      <b>ASO</b><div>${esc(c.aso_user_id||"—")}</div>
-      <b>First hearing</b><div>${fdate(c.first_hearing_date)}</div>
-      <b>Counter affidavit due</b><div>${fdate(c.ca_due_date)}</div>
-      ${c.needs_review?`<b>Review</b><div style="color:var(--warn)">${esc(c.review_reason||"needs review")}</div>`:""}
-    </div>
-    <div class="kv">
-      <b>Petitioner</b><div>${esc(c.petitioner_name)}</div>
-      <b>Respondents</b><div>${esc(c.respondents)}</div>
-    </div>
-    <div class="acts noprint">
-      <select id="a-aso"><option value="">choose ASO…</option></select>
-      <button class="pri" onclick="act(${c.id},'assign-aso',{aso_user_id:$('#a-aso').value})">Assign ASO</button>
-      <select id="a-dept"><option value="">choose department…</option></select>
-      <button class="sec" onclick="act(${c.id},'route',{department:$('#a-dept').value})">Route</button>
-      <select id="a-mil"><option value="">milestone…</option>
-        <option value="sent_for_vetting">draft sent for vetting</option>
-        <option value="lo_returned">law officer returned</option>
-        <option value="vetted">vetted</option>
-        <option value="secretary_approved">Secretary approved</option>
-        <option value="ca_filed">counter filed</option></select>
-      <button class="sec" onclick="act(${c.id},'milestone',{milestone:$('#a-mil').value})">Set milestone</button>
-      <input id="a-rej" placeholder="rejection reason" style="max-width:160px">
-      <button class="sec" onclick="act(${c.id},'reject',{reason:$('#a-rej').value})">Reject</button>
-    </div>
-    <h3>Proceedings</h3>
-    <div class="tw"><table><thead><tr><th>Case no</th><th>CNR</th><th>First hearing</th></tr></thead>
-      <tbody>${proc||`<tr><td colspan="3" class="empty">—</td></tr>`}</tbody></table></div>
-    <h3>ASO assignments</h3>
-    <div class="tw"><table><thead><tr><th>ASO</th><th>Status</th><th>Assigned</th><th>Released</th></tr></thead>
-      <tbody>${assigns||`<tr><td colspan="4" class="empty">—</td></tr>`}</tbody></table></div>
-    <h3>Events</h3><div class="tl">${evs||"<div class='empty'>No events.</div>"}</div>`;
-  $("#modal").classList.add("on");
-  api("/departments").then(ds => {
-    const sel=$("#a-dept"); ds.forEach(d=>sel.insertAdjacentHTML("beforeend",
-      `<option${d.name===c.routed_department?" selected":""}>${esc(d.name)}</option>`));
-    if (c.routed_department)
-      api("/departments/"+encodeURIComponent(c.routed_department)+"/asos").then(as =>
-        as.forEach(a => $("#a-aso").insertAdjacentHTML("beforeend", `<option>${esc(a.user_id)}</option>`)));
-  });
-}
-$("#modal").addEventListener("click", e => { if(e.target===$("#modal")) $("#modal").classList.remove("on"); });
-
-async function act(id, action, body){
-  if (action==="assign-aso" && !body.aso_user_id) return flash("Choose an ASO first.", true);
-  if (action==="route" && !body.department) return flash("Choose a department first.", true);
-  if (action==="milestone" && !body.milestone) return flash("Choose a milestone first.", true);
-  if (action==="reject" && !body.reason) return flash("Give a rejection reason.", true);
   try{
-    await api(`/cases/${id}/${action}`, {method:"POST", body: JSON.stringify(body)});
-    flash("Done: "+action.replace("-"," ")+" recorded.");
-    await openCase(id); loadCases();
-  }catch(err){ flash(err.message, true); }
+    const c=await api("/cases/"+id);
+    const proc=(c.proceedings||[]).map(p=>'<tr><td>'+esc(p.case_no)+(p.is_main?' (main)':'')+'</td><td>'+esc(p.cnr)+'</td><td>'+fdate(p.first_hearing_date)+'</td></tr>').join("");
+    const evs=[...(c.events||[])].reverse().map(e=>'<div class="ev"><b>'+esc(e.event_type)+'</b> · '+esc(e.actor||"—")+'<br><span>'+esc(new Date(e.created_at).toLocaleString())+'</span><p>'+esc(JSON.stringify(e.detail||{}))+'</p></div>').join("");
+    const assigns=(c.assignments||[]).map(a=>'<tr><td>'+esc(a.aso_user_id)+'</td><td>'+esc(a.status)+'</td><td>'+esc(new Date(a.assigned_at).toLocaleDateString())+'</td><td>'+esc(a.release_reason||"—")+'</td></tr>').join("");
+    const actions=detailActionMarkup(c);
+    const review=await renderReviewResolution(c);
+    $("#printarea").innerHTML='<div class="xrow"><h2 style="margin:0">'+esc(c.case_no)+' '+badge(c.status)+'</h2><div><button class="sec noprint" onclick="window.print()">Print</button> <button class="detail-close noprint" onclick="$(\'#modal\').classList.remove(\'on\')">Close</button></div></div>'+
+      '<p class="muted">CNR '+esc(c.cnr)+' · '+esc(c.court)+' · received '+esc(new Date(c.received_at).toLocaleDateString())+' ('+esc(c.received_via)+')</p>'+
+      '<div class="kv"><b>Department</b><div>'+esc(c.routed_department||"NOT DECIDED")+'</div><b>ASO</b><div>'+esc(c.aso_user_id||"—")+'</div><b>First hearing</b><div>'+fdate(c.first_hearing_date)+'</div><b>Counter affidavit due</b><div>'+fdate(c.ca_due_date)+'</div><b>Routing source</b><div>'+esc(c.routing_source||"—")+'</div>'+(c.needs_review?'<b>Review reason</b><div>'+esc(c.review_reason||"Needs review")+'</div>':'')+'</div>'+
+      '<div class="kv"><b>Petitioner</b><div>'+esc(c.petitioner_name)+'</div><b>Respondents</b><div>'+esc(c.respondents)+'</div></div>'+actions+review+
+      '<h3>Proceedings</h3><div class="tw"><table><thead><tr><th>Case no</th><th>CNR</th><th>Hearing</th></tr></thead><tbody>'+(proc||'<tr><td colspan="3">—</td></tr>')+'</tbody></table></div>'+
+      '<h3>Assignment history</h3><div class="tw"><table><thead><tr><th>ASO</th><th>Status</th><th>Assigned</th><th>Release reason</th></tr></thead><tbody>'+(assigns||'<tr><td colspan="4">—</td></tr>')+'</tbody></table></div>'+
+      '<h3>Case event history</h3><div class="tl">'+(evs||'<div class="empty">No events.</div>')+'</div>';
+    $("#modal").classList.add("on");
+    if(profile.role==="DEPT_ADMIN"&&c.routed_department===profile.department&&["WITH_DEPARTMENT","REJECTED_REASSIGNMENT_REQUIRED"].includes(c.status)){
+      const asoSelect=$("#a-aso");
+      if(asoSelect){
+        const asos=await api("/departments/"+encodeURIComponent(c.routed_department)+"/asos");
+        asos.forEach(a=>asoSelect.insertAdjacentHTML("beforeend",'<option value="'+esc(a.user_id)+'">'+esc(a.user_id+' · '+(a.designation||"ASO"))+'</option>'));
+      }
+    }
+    if(profile.role==="CCMS_CELL"&&c.status!=="COUNTER_FILED"){
+      const ds=await api("/departments");ds.forEach(d=>$("#a-dept").insertAdjacentHTML("beforeend",'<option value="'+esc(d.name)+'"'+(d.name===c.routed_department?' selected':'')+'>'+esc(d.name)+'</option>'));
+    }
+  }catch(e){flash(e.message,true)}
+}
+$("#modal").addEventListener("click",e=>{if(e.target===$("#modal"))$("#modal").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal").classList.remove("on")});
+async function act(id,action,body){
+  if(action==="reject"&&!body.reason.trim())return flash("A rejection reason is required.",true);
+  try{await api("/cases/"+id+"/"+action,{method:"POST",body:JSON.stringify(body)});flash("Workflow action recorded.");await openCase(id);if(profile.role==="DEPT_ADMIN")loadWorkspace();if(profile.role==="SECTION_ASO")loadWorkspace();if(profile.role==="CCMS_CELL")loadWorkspace();}catch(e){flash(e.message,true)}
+}
+async function resolveReview(id,reason){
+  const note=$("#review-note").value.trim();if(note.length<5)return flash("Add a decision note of at least 5 characters.",true);
+  const body={resolution_note:note};
+  if(reason==="CONFLICTING_LEGACY_ASSIGNMENTS")body.selected_aso_user_id=$("#review-aso").value;
+  else body.department=$("#review-dept").value;
+  try{await api("/review/"+id+"/resolve",{method:"POST",body:JSON.stringify(body)});flash("Human review decision saved and audited.");await openCase(id);loadReview();loadWorkspace()}catch(e){flash(e.message,true)}
 }
 
 /* ---------------- assistant ---------------- */
-function chatAdd(html, cls){ const d=document.createElement("div");
-  d.className="msg "+cls; d.innerHTML=html; $("#chatlog").appendChild(d);
-  d.scrollIntoView({behavior:"smooth"}); }
+function chatAdd(html,cls){const d=document.createElement("div");d.className="msg "+cls;d.innerHTML=html;$("#chatlog").appendChild(d);d.scrollIntoView({behavior:"smooth"})}
 async function ask(q){
-  if(!q.trim()) return;
-  chatAdd(esc(q), "u");
-  chatAdd("Checking CCMS records…", "a");
-  const log = $("#chatlog");
-  const wait = log.lastChild;
-  try{
-    const r = await api("/assistant/ask", {method:"POST", body: JSON.stringify({question:q})});
-    wait.innerHTML = esc(r.answer).replace(/\[([^\]\n]+)\]/g,
-      (m,c)=>`<span class="chip" onclick="askCase('${esc(c)}')">${esc(c)}</span>`);
-    if (r.cited_cases?.length)
-      wait.innerHTML += `<div class="chips">${r.cited_cases.map(c=>
-        `<span class="chip" onclick="askCase('${esc(c.case_no)}')">📄 ${esc(c.case_no)} · ${esc(c.department||"—")}</span>`).join("")}</div>`;
-    wait.innerHTML += `<div class="ginfo">grounded in ${r.guardrails.context_cases} retrieved case(s) · `
-      + `citations checked${r.guardrails.invalid_citations_removed.length?` · ${r.guardrails.invalid_citations_removed.length} unverifiable citation(s) removed`:""} · `
-      + `model: ${esc(r.model)}</div>`;
-  }catch(err){
-    wait.className="msg err";
-    wait.innerHTML = esc(err.message) + (String(err.message).includes("not configured")
-      ? "<br><br>Set <b>CCMS_ASSISTANT_API_KEY</b> (a Gemini API key) in the server environment and restart the backend."
-      : "");
-  }
+  if(!q.trim())return;chatAdd(esc(q),"u");chatAdd("Checking CCMS records…","a");const wait=$("#chatlog").lastChild;
+  try{const r=await api("/assistant/ask",{method:"POST",body:JSON.stringify({question:q})});wait.textContent=r.answer;
+    if(r.cited_cases?.length){const chips=document.createElement("div");chips.className="chips";r.cited_cases.forEach(c=>{const b=document.createElement("button");b.className="chip";b.textContent=c.case_no+" · "+(c.department||"—");b.onclick=()=>openCaseByNo(c.case_no);chips.appendChild(b)});wait.appendChild(chips)}
+    const info=document.createElement("div");info.className="ginfo";info.textContent="Grounded in "+r.guardrails.context_cases+" retrieved cases · citations checked · model "+r.model;wait.appendChild(info);
+  }catch(e){wait.className="msg err";wait.textContent=e.message+(e.message.includes("not configured")?" — Set CCMS_ASSISTANT_API_KEY on the backend and restart it.":"")}
 }
-function askCase(no){ tab("cases"); $("#f-q").value=no; state.page=1; loadCases(); }
-$("#ask-go").onclick = () => { ask($("#ask").value); $("#ask").value=""; };
-$("#ask").addEventListener("keydown", e => { if(e.key==="Enter") { ask($("#ask").value); $("#ask").value=""; } });
-$$(".sugg button").forEach(b => b.onclick = () => ask(b.textContent));
-
-/* ---------------- boot ---------------- */
-loadDash();
+async function openCaseByNo(no){tab("cases");$("#f-q").value=no;state.page=1;await loadCases();if(state.caseRows[0])openCase(state.caseRows[0].id)}
+$("#ask-go").onclick=()=>{ask($("#ask").value);$("#ask").value=""};
+$("#ask").addEventListener("keydown",e=>{if(e.key==="Enter"){ask($("#ask").value);$("#ask").value=""}});
+queryAll(".sugg button").forEach(b=>b.onclick=()=>ask(b.textContent));
+initRoles().catch(e=>flash("Could not load demo officer profiles: "+e.message,true));
 </script>
 </body>
 </html>

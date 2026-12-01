@@ -82,18 +82,29 @@ The ML artifacts are committed; retrain deterministically with
 ### Frontend + assistant (Milestones 4-5)
 
 The frontend is one self-contained page served by the backend at
-http://localhost:8000/ — no build step, no npm. Dashboard, case search and
-detail (full petitioner names, workflow actions, print view with wide
-margins), department queues, the review queue, and the assistant. It also
-works on a phone.
+http://localhost:8000/ — no build step, no npm. The top-right demo role
+selector previews Deputy Secretary, department nodal officer, section ASO,
+and CCMS cell workspaces. Nodal officers see their department's incoming and
+returned queue and assign ASOs; ASOs see only cases actively assigned to
+their selected demo identity and can reject or send drafts for vetting.
+These are presentation views, not real authentication or authorization.
+The Deputy Secretary dashboard uses a single aggregate API and includes
+workflow-stage counts, department workload, measured milestone-delay charts,
+overdue counter deadlines, and the WP/47321/2026 priority case. The human
+review queue supports explicit resolution of legacy ASO conflicts and
+ambiguous routing, with an audit event for each decision. The page also
+includes case search/detail, print view, department queues, and the assistant.
 
 The assistant answers questions about cases, departments, hearings and
 workflow, grounded in retrieved CCMS records. It is off until you give it a
-key (it answers 503 with a clear message instead of guessing):
+key (it answers 503 with a clear message instead of guessing). Configure the
+key in the server environment; for Docker Compose, put it in the repository
+root `.env` file so Compose can pass it into the backend container:
 
 ```bash
 export CCMS_ASSISTANT_API_KEY='your-gemini-api-key'   # server-side only, never sent to the browser
-# export CCMS_ASSISTANT_MODEL='gemini-2.0-flash'      # override if your key needs another model id
+# Optional override; default is gemini-3.5-flash-lite
+export CCMS_ASSISTANT_MODEL='gemini-3.5-flash-lite'
 ```
 
 Guardrails (all covered by tests): answers only from retrieved records;
@@ -105,7 +116,7 @@ advice; unreachable/no-key model fails honestly.
 ## Tests
 
 ```bash
-# 99 tests, ~75s, against real PostgreSQL (never SQLite)
+# Run against real PostgreSQL (never SQLite)
 export CCMS_TEST_DATABASE_URL='postgresql+psycopg://ccms:ccms@localhost:5432/ccms_test'
 #   or: pip install pgserver  (embedded PostgreSQL, used automatically when unset)
 pytest backend/tests routing_service/tests
@@ -118,11 +129,15 @@ overwrites officer work), the ten routing scenarios + all 2,000 labelled
 e-filings + all 6,198 real HC rows, the workflow rules, the API, ML quality
 gates and reproducibility, the grounded assistant (grounding, prompt-injection
 resistance, citation validation, retry and no-key paths — the Gemini API is
-mocked, no key needed), the frontend (page served, hearing-window filters),
-and the **real historical dataset end to end**
+mocked, no key needed), the frontend (page served, hearing-window filters, demo role selector and
+keyboard-focusable case rows), dashboard aggregate calculations, explicit
+human-review resolution and audit history, and the **real historical dataset end to end**
 (4,997 canonical / 6,198 proceedings / 6,528 legacy rows / WP/47321 present,
-routed to Public, hearing 2026-11-25) — including reproducing the original
-failure against the supplied mock middleware and proving the fix.
+routed to Public, hearing 2026-11-25). A dedicated historical dashboard test
+asserts the 4,997 case total, all 38 departments, Mr. Senthil's case and
+non-empty measured delay samples from the supplied data — not fabricated
+fixtures. The historical integration module imports the actual pack files,
+so it must not be replaced by mocked examples. The historical suite also reproduces the original failure against the supplied mock middleware and proves the fix.
 
 ## Configuration
 
@@ -133,22 +148,26 @@ assistant key/model.
 
 ## API
 
-`GET /api/health` · `GET /api/cases?status=&department=&needs_review=&hearing_from=&hearing_to=&q=&page=`
+`GET /api/health` · `GET /api/dashboard/summary` (aggregate counts, department
+workload, status distribution, measured delay medians, priority case) ·
+`GET /api/demo/users` (role-preview directory, no mobile numbers) ·
+`GET /api/cases?status=&department=&assigned_to=&needs_review=&hearing_from=&hearing_to=&q=&page=`
 · `GET /api/cases/{id}` / `GET /api/cases/by-cnr/{cnr}` (proceedings,
 assignments, events, legacy rows) · `POST /api/cases/{id}/assign-aso` ·
 `POST /api/cases/{id}/reject` · `POST /api/cases/{id}/route` ·
 `POST /api/cases/{id}/milestone` · `GET /api/departments` (+case counts) ·
 `GET /api/departments/{name}/queue` (nodal officer view: new + rejected
-cases) · `GET /api/review/queue` · `POST /api/routing/suggest` (deterministic
+cases) · `GET /api/review/queue` · `GET /api/review/{case_id}/options` ·
+`POST /api/review/{case_id}/resolve` (audited human decision) · `POST /api/routing/suggest` (deterministic
 rules) · `POST /api/routing/efiling-suggest` (ML service proxy) ·
 `GET /api/ingest/runs` · `GET /api/ingest/status` · `POST /api/ingest/run` ·
 `POST /api/assistant/ask` (grounded Q&A, citations validated) ·
 routing service: `POST /api/v1/predict`, `POST /api/v1/predict/batch`,
 `GET /health`, `GET /api/v1/rules` · frontend: `GET /` (single-page UI).
 
-Acting user: `X-Acting-User` header, validated against the users table
-(full OTP login arrives with the frontend milestone). Interactive docs at
-`/docs`.
+Demo acting user: the top-right selector sends `X-Acting-User`, validated
+against the users table for audit attribution. This is not production
+authentication or role-based authorization. Interactive docs at `/docs`.
 
 ## Docker
 
@@ -166,15 +185,19 @@ repository already define the same topology.
 
 ## Status and roadmap
 
-Done: milestones 1–5 — the frontend ships as one self-contained page (no build
-step, see "Frontend + assistant" above), the assistant is grounded with
-guardrails, and the post-review hardening in findings.md §7 is applied. Next:
-Deputy Secretary dashboard (the verified delay numbers are in findings.md
-§1.4), event-driven notifications (the chosen extra feature — today 100% of
-WhatsApp traffic is login OTPs), and deployment.
+Implemented: reliable ingestion, department routing and workflow, the
+e-filing routing service, the officer-facing role-preview workspaces, the
+Deputy Secretary dashboard and audited human-review resolution. The
+role selector is intentionally a demo switcher; production authentication
+and server-side role authorization are not implemented. The existing global
+CCMS assistant is grounded in case records, but the assignment's full
+case-specific WhatsApp/help-desk communications integration remains a
+separate gap because the supplied WhatsApp export contains OTP traffic only
+and the current repository has no help-desk ticket source integration.
 
-Known limitations: the officer-facing screens are API-only until milestone 4;
-the ML department classifier is a baseline (TF-IDF + Logistic Regression) with
-grouped-CV evidence; the labelled dataset is fully covered by the
-deterministic rules, so the ML numbers measure the fallback, not the system
-ceiling.
+The selected small additional feature is conflict-aware human review: 103
+same-proceeding legacy assignment conflicts are made actionable, with
+explicit ASO choice and preserved history. Remaining work includes deployment
+and optional event-driven notifications. The ML department classifier remains
+a TF-IDF + Logistic Regression fallback behind deterministic respondent rules;
+grouped-CV results are documented in findings.md.

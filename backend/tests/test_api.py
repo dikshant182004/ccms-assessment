@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from app.main import app
-from app.models import Case, CaseStatus, FetchRun, User
+from app.models import AsoAssignment, AssignmentStatus, Case, CaseEvent, CaseStatus, FetchRun, LegacyCcmsCase, User
 from app.services.ingestion.ingestor import Ingestor
 from conftest import FakeSource, make_record
 
@@ -362,3 +362,147 @@ def test_efiling_proxy_error_propagation(client, monkeypatch):
     state["response"] = "unreachable"
     r = client.post("/api/routing/efiling-suggest", json=body)
     assert r.status_code == 503
+
+
+
+def test_demo_role_directory_and_assigned_case_filter(client, db, school_case_id):
+    """The demo switcher exposes role/dept metadata and ASOs see only their assignments."""
+    users = client.get("/api/demo/users")
+    assert users.status_code == 200
+    directory = users.json()
+    nodal = next(u for u in directory if u["role"] == "DEPT_ADMIN" and u["department"] == "School Education")
+    asos = [u for u in directory if u["role"] == "SECTION_ASO" and u["department"] == "School Education"]
+    assert asos
+    assert "mobile_whatsapp" not in directory[0]
+
+    assigned = client.post(
+        f"/api/cases/{school_case_id}/assign-aso",
+        json={"aso_user_id": asos[0]["user_id"]},
+        headers={"X-Acting-User": nodal["user_id"]},
+    )
+    assert assigned.status_code == 200
+    mine = client.get("/api/cases", params={"assigned_to": asos[0]["user_id"]})
+    assert [c["id"] for c in mine.json()] == [school_case_id]
+    if len(asos) > 1:
+        other = client.get("/api/cases", params={"assigned_to": asos[1]["user_id"]})
+        assert other.json() == []
+
+
+def test_human_review_resolves_legacy_aso_conflict_with_audited_choice(client, db, school_case_id):
+    """Review must offer the actual conflicting ASOs and preserve assignment history."""
+    from app.services.workflow import service as workflow
+
+    with db() as s:
+        case = s.get(Case, school_case_id)
+        asos = s.execute(
+            select(User).where(User.department_id == case.routed_department_id, User.role == "SECTION_ASO")
+            .order_by(User.user_id)
+        ).scalars().all()
+        assert len(asos) >= 2
+        workflow.assign_aso(s, case.id, asos[0].user_id, "U0001")
+        case.needs_review = True
+        case.review_reason = "CONFLICTING_LEGACY_ASSIGNMENTS"
+        s.add_all([
+            LegacyCcmsCase(
+                case_id=990001, cnr=case.cnr, case_no=case.case_no,
+                canonical_case_id=case.id, aso_user_id=asos[0].user_id, conflict=False,
+            ),
+            LegacyCcmsCase(
+                case_id=990002, cnr=case.cnr, case_no=case.case_no,
+                canonical_case_id=case.id, aso_user_id=asos[1].user_id, conflict=True,
+            ),
+        ])
+        s.commit()
+        selected_id = asos[1].user_id
+        previous_id = asos[0].user_id
+
+    options = client.get(f"/api/review/{school_case_id}/options")
+    assert options.status_code == 200
+    assert {u["user_id"] for u in options.json()["candidates"]} == {previous_id, selected_id}
+
+    missing_choice = client.post(
+        f"/api/review/{school_case_id}/resolve",
+        json={"resolution_note": "Reviewed historical assignment conflict"},
+        headers={"X-Acting-User": "U0001"},
+    )
+    assert missing_choice.status_code == 422
+
+    resolved = client.post(
+        f"/api/review/{school_case_id}/resolve",
+        json={
+            "selected_aso_user_id": selected_id,
+            "resolution_note": "Checked legacy proceeding records and selected the correct ASO.",
+        },
+        headers={"X-Acting-User": "U0001"},
+    )
+    assert resolved.status_code == 200
+    with db() as s:
+        case = s.get(Case, school_case_id)
+        assert case.needs_review is False
+        assert case.review_reason is None
+        assignments = s.execute(
+            select(AsoAssignment).where(AsoAssignment.case_id == school_case_id)
+            .order_by(AsoAssignment.id)
+        ).scalars().all()
+        assert [(a.aso_user_id, a.status) for a in assignments] == [
+            (previous_id, AssignmentStatus.RELEASED),
+            (selected_id, AssignmentStatus.ACTIVE),
+        ]
+        event = s.execute(
+            select(CaseEvent).where(
+                CaseEvent.case_id == school_case_id,
+                CaseEvent.event_type == "HUMAN_REVIEW_RESOLVED",
+            )
+        ).scalar_one()
+        assert event.actor == "U0001"
+        assert event.detail["selected_aso_user_id"] == selected_id
+        assert "correct ASO" in event.detail["resolution_note"]
+
+
+def test_dashboard_summary_uses_aggregates_and_returns_measured_delays(client, school_case_id):
+    response = client.get("/api/dashboard/summary")
+    assert response.status_code == 200
+    summary = response.json()
+    assert summary["totals"]["cases"] == 1
+    assert len(summary["departments"]) == 38
+    assert summary["senthil_case"] is None
+    assert "Median elapsed calendar days" in summary["delay_method"]
+    assert all("sample_count" in stage and "median_days" in stage for stage in summary["delays"])
+
+
+
+def test_human_review_routes_unmatched_government_respondent(client, db):
+    """An unmatched government respondent can be explicitly routed and audited."""
+    Ingestor(
+        db,
+        FakeSource([make_record(respondents="R-1 The Executive Engineer, Mystery Board, Hosur")]),
+        settings=SETTINGS,
+    ).run(until=datetime(2026, 11, 20, 12, 0))
+    with db() as s:
+        case = s.execute(select(Case)).scalar_one()
+        case_id = case.id
+        assert case.needs_review is True
+        assert case.routed_department_id is None
+
+    response = client.post(
+        f"/api/review/{case_id}/resolve",
+        json={
+            "department": "Public Works",
+            "resolution_note": "Verified respondent authority and routed to Public Works.",
+        },
+        headers={"X-Acting-User": "U0001"},
+    )
+    assert response.status_code == 200
+    with db() as s:
+        case = s.get(Case, case_id)
+        assert case.routed_department.name == "Public Works"
+        assert case.status == CaseStatus.WITH_DEPARTMENT
+        assert case.needs_review is False
+        event = s.execute(
+            select(CaseEvent).where(
+                CaseEvent.case_id == case_id,
+                CaseEvent.event_type == "HUMAN_REVIEW_RESOLVED",
+            )
+        ).scalar_one()
+        assert event.detail["department"] == "Public Works"
+        assert event.detail["previous_reason"] == "UNMATCHED_GOVERNMENT_RESPONDENT"

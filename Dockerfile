@@ -12,6 +12,7 @@ COPY backend/ ./backend/
 COPY routing_service/ ./routing_service/
 COPY code/ ./code/
 COPY data/ ./data/
+COPY scripts/ ./scripts/
 
 ENV PYTHONPATH=/app/backend:/app \
     PYTHONUNBUFFERED=1

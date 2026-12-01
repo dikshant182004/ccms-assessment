@@ -22,7 +22,7 @@ from app.services.ingestion.ingestor import Ingestor
 from conftest import FakeSource, make_record
 
 SETTINGS = Settings(ingest_overlap_minutes=0)
-ASETTINGS = Settings(assistant_api_key="test-key", assistant_model="gemini-2.0-flash")
+ASETTINGS = Settings(assistant_api_key="test-key", assistant_model="gemini-3.5-flash-lite")
 
 
 def gemini_transport(reply: str = "ok", statuses: list[int] | None = None,
@@ -99,6 +99,37 @@ def test_retrieval_finds_upcoming_hearing_cases(db, wp_case_id):
     with db() as s:
         cases = svc.retrieve(s, "What is listed for hearing from today?", ASETTINGS)
     assert any(c.case_no == "WP/90002/2026" for c in cases)
+
+
+def test_exact_case_question_returns_database_facts_without_gemini(db, wp_case_id):
+    """An exact case lookup must not depend on Gemini noticing the row in context."""
+    with db() as s:
+        result = svc.answer_question(
+            s,
+            "What is the status of WP/90001/2026?",
+            ASETTINGS,
+            transport=gemini_transport("This response must not be used."),
+        )
+    assert result["model"] == "database-exact-lookup"
+    assert "[WP/90001/2026]" in result["answer"]
+    assert "WITH_DEPARTMENT" in result["answer"]
+    assert "School Education" in result["answer"]
+    assert result["cited_cases"][0]["case_no"] == "WP/90001/2026"
+
+
+def test_unknown_exact_case_does_not_fall_back_to_recent_cases(db, wp_case_id):
+    """A missing exact number must not be answered using unrelated recent rows."""
+    with db() as s:
+        result = svc.answer_question(
+            s,
+            "What is the status of WP/99999/2026?",
+            ASETTINGS,
+            transport=gemini_transport("Unrelated fabricated response."),
+        )
+    assert result["model"] == "database-exact-lookup"
+    assert "couldn't find an exact match" in result["answer"]
+    assert "WP/90001/2026" not in result["answer"]
+    assert result["cited_cases"] == []
 
 
 # ---------------------------------------------------------------- the prompt

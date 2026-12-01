@@ -6,10 +6,10 @@ from datetime import date
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
-from app.models import Case, CaseStatus, Department, User
+from app.models import AsoAssignment, AssignmentStatus, Case, CaseStatus, Department, User
 from app.schemas.case import CaseDetailOut, CaseOut
 from app.services.workflow import service as workflow
 from app.services.workflow.service import WorkflowError
@@ -65,11 +65,12 @@ def list_cases(
     hearing_from: date | None = None,
     hearing_to: date | None = None,
     q: str | None = None,
+    assigned_to: str | None = Query(default=None, min_length=1, max_length=16),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Case)
+    stmt = select(Case).options(selectinload(Case.assignments), selectinload(Case.routed_department))
     if status:
         try:
             CaseStatus(status)
@@ -82,6 +83,15 @@ def list_cases(
         )
     if needs_review is not None:
         stmt = stmt.where(Case.needs_review.is_(needs_review))
+    if assigned_to:
+        stmt = stmt.where(
+            Case.id.in_(
+                select(AsoAssignment.case_id).where(
+                    AsoAssignment.aso_user_id == assigned_to,
+                    AsoAssignment.status == AssignmentStatus.ACTIVE,
+                )
+            )
+        )
     if hearing_from:
         stmt = stmt.where(Case.first_hearing_date >= hearing_from)
     if hearing_to:

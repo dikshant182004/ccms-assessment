@@ -1,0 +1,12 @@
+# HTTP-only public entry point for the EC2 demo (no custom domain required).
+# Caddy listens on port 80 and forwards requests to the private backend container.
+:80 {
+    encode zstd gzip
+
+    log {
+        output stdout
+        format console
+    }
+
+    reverse_proxy backend:8000
+}

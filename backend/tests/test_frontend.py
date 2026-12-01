@@ -28,11 +28,12 @@ def test_index_served(client):
     r = client.get("/")
     assert r.status_code == 200
     assert r.headers["content-type"].startswith("text/html")
-    for marker in ("CCMS", "Dashboard", "Cases", "Review queue", "Assistant"):
+    for marker in ("CCMS", "Dashboard", "Cases", "Review queue", "Assistant", "Nodal officer workspace", "Section ASO workspace", "Executive dashboard", "role-select", "status-chart", "delay-chart", "Human review decision"):
         assert marker in r.text, f"frontend is missing its {marker!r} part"
     # responsive + print support (officer asks: printable detail, wide margins)
     assert 'width=device-width, initial-scale=1' in r.text
     assert "@media print" in r.text and "25mm" in r.text
+    assert "tabindex=\"0\"" in r.text and "aria-label=\"Choose demo officer view\"" in r.text
 
 
 def test_hearing_window_filter(db, client):

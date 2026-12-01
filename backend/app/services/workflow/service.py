@@ -14,7 +14,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
     AsoAssignment,
@@ -272,6 +272,7 @@ def nodal_review_queue(session: Session, department_name: str) -> list[Case]:
     return list(
         session.execute(
             select(Case)
+            .options(selectinload(Case.assignments), selectinload(Case.routed_department))
             .where(
                 Case.routed_department_id == dept.id,
                 Case.status.in_(
@@ -288,6 +289,7 @@ def review_queue(session: Session) -> list[Case]:
     return list(
         session.execute(
             select(Case)
+            .options(selectinload(Case.assignments), selectinload(Case.routed_department))
             .where(Case.needs_review.is_(True))
             .order_by(Case.received_at)
         ).scalars()

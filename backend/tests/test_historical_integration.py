@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import csv
 import os
+import socket
 import subprocess
 import sys
 import time
@@ -260,31 +261,87 @@ def test_conflicting_legacy_assignments_flagged_for_review(historical_db):
 # ---------------------------------------------------------------- e2e: real mock
 @pytest.fixture(scope="module")
 def mock_middleware(historical_db):
-    """The supplied vendor mock middleware, on port 8025, with guaranteed
-    re-delivery (RESEND_RATE=1) so duplicate feeds are really exercised."""
-    env = {**os.environ, "FAIL_RATE": "0", "RESEND_RATE": "1.0"}
+    """Start an isolated vendor mock on an ephemeral port.
+
+    A fixed port can silently attach this fixture to a stale server: the new
+    subprocess fails to bind, while the health check succeeds against the old
+    process (which may still have its default 5% failure/hang rate).
+    """
+    # Ask the OS for an unused port so this test never talks to an unrelated
+    # process already listening on the old default port 8025.
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    env = {**os.environ, "FAIL_RATE": "0", "RESEND_RATE": "1.0", "PORT": str(port)}
     proc = subprocess.Popen(
         [sys.executable, str(REPO / "code" / "mock_hc_middleware.py")],
         env=env,
         cwd=str(REPO / "code"),
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
     )
+    base = f"http://127.0.0.1:{port}"
     try:
-        base = "http://localhost:8025"
         for _ in range(60):
+            # Do not mistake a successful response from another process for
+            # our server; the subprocess must still be alive.
+            if proc.poll() is not None:
+                output = proc.stderr.read() if proc.stderr else ""
+                raise RuntimeError(
+                    f"vendor mock middleware exited during startup (code={proc.returncode}):\n{output}"
+                )
             try:
-                if httpx.get(f"{base}/health", timeout=2.0).status_code == 200:
+                response = httpx.get(f"{base}/health", timeout=1.0)
+                if response.status_code == 200 and response.json() == {"status": "ok"}:
                     break
-            except httpx.HTTPError:
+            except (httpx.HTTPError, ValueError):
                 pass
-            time.sleep(0.5)
+            time.sleep(0.25)
         else:
-            raise RuntimeError("vendor mock middleware did not start on :8025")
+            output = proc.stderr.read() if proc.stderr and proc.poll() is not None else ""
+            raise RuntimeError(
+                f"vendor mock middleware did not become healthy on {base}; "
+                f"process_alive={proc.poll() is None}.\n{output}"
+            )
         yield base
     finally:
-        proc.terminate()
-        proc.wait(timeout=10)
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait(timeout=5)
+        if proc.stderr:
+            proc.stderr.close()
+
+
+
+def test_dashboard_analytics_are_computed_from_the_real_historical_pack(historical_db):
+    """Regression: dashboard counts, Senthil's case and delay samples use the supplied CSV pack."""
+    from app.api.dashboard import build_dashboard_summary
+
+    Session, _, _, _ = historical_db
+    with Session() as session:
+        summary = build_dashboard_summary(session, today=__import__("datetime").date(2026, 12, 1))
+
+    assert summary["totals"]["cases"] == 4997
+    assert len(summary["departments"]) == 38
+    assert sum(d["total"] for d in summary["departments"]) == 4997
+    assert summary["senthil_case"] is not None
+    assert summary["senthil_case"]["case_no"] == "WP/47321/2026"
+    assert summary["senthil_case"]["department"] == "Public"
+    assert summary["senthil_case"]["petitioner_name"]
+    assert summary["delay_method"].startswith("Median elapsed calendar days")
+    assert any(stage["sample_count"] > 0 for stage in summary["delays"]), (
+        "the historical pack must supply actual milestone pairs for delay analytics"
+    )
+    for stage in summary["delays"]:
+        if stage["sample_count"]:
+            assert isinstance(stage["median_days"], (int, float))
+            assert stage["median_days"] >= 0
 
 
 def test_original_failure_reproduced_and_fixed_against_real_middleware(historical_db, mock_middleware):
@@ -360,7 +417,7 @@ def test_scheduler_once_cli_runs_a_real_fetch(historical_db, mock_middleware):
         env={
             **os.environ,
             "CCMS_DATABASE_URL": TEST_DATABASE_URL,
-            "CCMS_MIDDLEWARE_URL": "http://localhost:8025",
+            "CCMS_MIDDLEWARE_URL": mock_middleware,
             "CCMS_INGEST_MAX_ATTEMPTS": "3",
             "CCMS_INGEST_BACKOFF_BASE_SECONDS": "0.05",
             "CCMS_INGEST_BACKOFF_CAP_SECONDS": "0.2",
