@@ -79,7 +79,7 @@ def main() -> None:
             print(
                 f"WP/47321/2026: present, department="
                 f"{wp47321.routed_department.name if wp47321.routed_department else None} "
-                f"(expected Public), status={wp47321.status.value}, "
+                f"(expected Public), status={getattr(wp47321.status, 'value', wp47321.status)}, "
                 f"hearing={wp47321.first_hearing_date} (expected 2026-11-25), "
                 f"needs_review={wp47321.needs_review}"
             )

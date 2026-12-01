@@ -11,10 +11,10 @@ httpx==0.28.1
 apscheduler==3.11.2
 
 # ML (e-filing routing service)
-scikit-learn==1.5.2
+scikit-learn==1.7.2
 joblib==1.5.3
 
 # tests
 pytest==9.0.2
 # optional: embedded PostgreSQL for running integration tests without Docker
-pgserver==0.1.4
+pgserver==0.1.4; python_version <= "3.12"
