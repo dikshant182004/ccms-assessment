@@ -1,6 +1,8 @@
 """Case endpoints: listing, detail, workflow actions."""
 from __future__ import annotations
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import or_, select
@@ -60,6 +62,8 @@ def list_cases(
     status: str | None = None,
     department: str | None = None,
     needs_review: bool | None = None,
+    hearing_from: date | None = None,
+    hearing_to: date | None = None,
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, le=500),
@@ -78,6 +82,10 @@ def list_cases(
         )
     if needs_review is not None:
         stmt = stmt.where(Case.needs_review.is_(needs_review))
+    if hearing_from:
+        stmt = stmt.where(Case.first_hearing_date >= hearing_from)
+    if hearing_to:
+        stmt = stmt.where(Case.first_hearing_date <= hearing_to)
     if q:
         like = f"%{q}%"
         stmt = stmt.where(or_(Case.case_no.ilike(like), Case.cnr.ilike(like), Case.petitioner_name.ilike(like)))

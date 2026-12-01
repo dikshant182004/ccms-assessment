@@ -69,7 +69,7 @@ python scripts/import_historical_data.py
 python code/mock_hc_middleware.py &          # :8025
 
 # 5. API + ingestion worker + e-filing ML service
-cd backend && uvicorn app.main:app --port 8000 &            # http://localhost:8000/docs
+cd backend && uvicorn app.main:app --port 8000 &            # http://localhost:8000/ = CCMS frontend
 python -m app.workers.scheduler &                            # every 2 hours, own process
 cd .. && uvicorn routing_service.main:app --port 8010 &      # Phase C ML
 ```
@@ -78,10 +78,33 @@ Reconciliation at any time (idempotent): `python scripts/backfill_cases.py`.
 The ML artifacts are committed; retrain deterministically with
 `python scripts/train_router.py`.
 
+### Frontend + assistant (Milestones 4-5)
+
+The frontend is one self-contained page served by the backend at
+http://localhost:8000/ — no build step, no npm. Dashboard, case search and
+detail (full petitioner names, workflow actions, print view with wide
+margins), department queues, the review queue, and the assistant. It also
+works on a phone.
+
+The assistant answers questions about cases, departments, hearings and
+workflow, grounded in retrieved CCMS records. It is off until you give it a
+key (it answers 503 with a clear message instead of guessing):
+
+```bash
+export CCMS_ASSISTANT_API_KEY='your-gemini-api-key'   # server-side only, never sent to the browser
+# export CCMS_ASSISTANT_MODEL='gemini-2.0-flash'      # override if your key needs another model id
+```
+
+Guardrails (all covered by tests): answers only from retrieved records;
+every cited case number is validated against them (invented citations are
+stripped and reported); case text is sent as data inside `<record>` tags
+with a system prompt that forbids following embedded instructions; no legal
+advice; unreachable/no-key model fails honestly.
+
 ## Tests
 
 ```bash
-# 77 tests, ~72s, against real PostgreSQL (never SQLite)
+# 89 tests, ~74s, against real PostgreSQL (never SQLite)
 export CCMS_TEST_DATABASE_URL='postgresql+psycopg://ccms:ccms@localhost:5432/ccms_test'
 #   or: pip install pgserver  (embedded PostgreSQL, used automatically when unset)
 pytest backend/tests routing_service/tests
@@ -92,7 +115,10 @@ watermark; the create-after-marking race that lost WP/47321; duplicate
 re-delivery; transaction rollback; concurrent-run lock; re-delivery never
 overwrites officer work), the ten routing scenarios + all 2,000 labelled
 e-filings + all 6,198 real HC rows, the workflow rules, the API, ML quality
-gates and reproducibility, and the **real historical dataset end to end**
+gates and reproducibility, the grounded assistant (grounding, prompt-injection
+resistance, citation validation, retry and no-key paths — the Gemini API is
+mocked, no key needed), the frontend (page served, hearing-window filters),
+and the **real historical dataset end to end**
 (4,997 canonical / 6,198 proceedings / 6,528 legacy rows / WP/47321 present,
 routed to Public, hearing 2026-11-25) — including reproducing the original
 failure against the supplied mock middleware and proving the fix.
@@ -101,11 +127,12 @@ failure against the supplied mock middleware and proving the fix.
 
 All settings are environment variables with a `CCMS_` prefix (see
 [`.env.example`](.env.example)): database URL, middleware URL, source
-(`api`/`csv`), window/overlap/backoff/timeout, routing-service URL, CORS.
+(`api`/`csv`), window/overlap/backoff/timeout, routing-service URL, CORS,
+assistant key/model.
 
 ## API
 
-`GET /api/health` · `GET /api/cases?status=&department=&needs_review=&q=&page=`
+`GET /api/health` · `GET /api/cases?status=&department=&needs_review=&hearing_from=&hearing_to=&q=&page=`
 · `GET /api/cases/{id}` / `GET /api/cases/by-cnr/{cnr}` (proceedings,
 assignments, events, legacy rows) · `POST /api/cases/{id}/assign-aso` ·
 `POST /api/cases/{id}/reject` · `POST /api/cases/{id}/route` ·
@@ -114,8 +141,9 @@ assignments, events, legacy rows) · `POST /api/cases/{id}/assign-aso` ·
 cases) · `GET /api/review/queue` · `POST /api/routing/suggest` (deterministic
 rules) · `POST /api/routing/efiling-suggest` (ML service proxy) ·
 `GET /api/ingest/runs` · `GET /api/ingest/status` · `POST /api/ingest/run` ·
+`POST /api/assistant/ask` (grounded Q&A, citations validated) ·
 routing service: `POST /api/v1/predict`, `POST /api/v1/predict/batch`,
-`GET /health`, `GET /api/v1/rules`.
+`GET /health`, `GET /api/v1/rules` · frontend: `GET /` (single-page UI).
 
 Acting user: `X-Acting-User` header, validated against the users table
 (full OTP login arrives with the frontend milestone). Interactive docs at

@@ -327,3 +327,44 @@ rework of the ingestion core.
 ## 5. How to run it
 
 See `README.md` (quickstart, historical import, tests, Docker, deployment).
+
+## 6. Milestones 4-5: frontend + assistant
+
+**Frontend (M4).** One self-contained page served by the backend at `GET /`
+(`backend/app/web/index.html`, no build step, no npm): dashboard (live counts,
+38 departments, newest cases), case search with filters and pagination, case
+detail with the full workflow actions (assign ASO, reject, route, milestones),
+department queues, the review queue, and the assistant. T-103 is honoured in
+the UI itself (petitioner names are never truncated in the detail view or the
+print view); T-108 is honoured with a print stylesheet that prints only the
+case sheet with 25 mm margins for green-ink corrections. Verified in a real
+browser: dashboard numbers from the live DB (4,997 cases, 38 departments, 102
+review flags), modal + actions render, no JS console errors, and no horizontal
+overflow at a 375 px phone viewport.
+
+**Assistant (M5).** The intended task is what the officers asked for in the
+conversations: administrative questions about cases, departments, hearings
+and workflow ("I don't want a dashboard. I want to be told."). Simple by
+design: deterministic retrieval from PostgreSQL (case numbers, departments +
+aliases, upcoming hearings, review queue, not-decided, free-text) -> strict
+grounded prompt -> Gemini Flash (`gemini-2.0-flash` by default; there is no
+model id "gemini-3.8-flash", so the model is a setting) -> output guardrails.
+
+Guardrails, each pinned by a test:
+- **Grounding**: the system prompt orders the model to answer only from the
+  CONTEXT; the test asserts the prompt carries that instruction and the
+  records travel inside `<record>` data tags.
+- **Citation validation**: only case numbers that exist in the retrieved set
+  survive; invented citations are stripped from the answer and reported in
+  `guardrails.invalid_citations_removed`.
+- **Prompt-injection resistance**: hostile text in respondent names is sent
+  as data inside the record block, never as instructions (asserted by
+  position in the outgoing prompt).
+- **Scope**: no legal advice, brief plain-language answers.
+- **Honest failure**: no key -> 503 with a clear message; unreachable model
+  after one retry -> 502; the UI shows the setup hint. The key is a
+  server-side setting and never reaches the browser.
+
+The Gemini endpoint is mocked in tests (`httpx.MockTransport`): no key and no
+network are needed to run the suite. 89 tests, all passing against real
+PostgreSQL.
