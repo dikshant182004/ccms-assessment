@@ -29,27 +29,30 @@ def build_dashboard_summary(db: Session, *, today: date | None = None) -> dict:
     sample_count=0 rather than presenting an estimate as measured data.
     """
     today = today or date.today()
-    total = db.scalar(select(func.count(Case.id))) or 0
-    review_count = db.scalar(select(func.count(Case.id)).where(Case.needs_review.is_(True))) or 0
-    not_decided = db.scalar(
-        select(func.count(Case.id)).where(Case.status.in_([CaseStatus.NOT_DECIDED, CaseStatus.AWAITING_REVIEW]))
-    ) or 0
-    open_count = db.scalar(select(func.count(Case.id)).where(Case.status != CaseStatus.COUNTER_FILED)) or 0
-    hearings_today = db.scalar(
-        select(func.count(Case.id)).where(Case.first_hearing_date == today)
-    ) or 0
-    hearings_next_7_days = db.scalar(
-        select(func.count(Case.id)).where(
+    totals = db.execute(select(
+        func.count(Case.id).label("cases"),
+        func.count(Case.id).filter(Case.needs_review.is_(True)).label("needs_review"),
+        func.count(Case.id).filter(
+            Case.status.in_([CaseStatus.NOT_DECIDED, CaseStatus.AWAITING_REVIEW])
+        ).label("not_decided"),
+        func.count(Case.id).filter(Case.status != CaseStatus.COUNTER_FILED).label("open"),
+        func.count(Case.id).filter(Case.first_hearing_date == today).label("hearings_today"),
+        func.count(Case.id).filter(
             Case.first_hearing_date >= today,
             Case.first_hearing_date <= today + timedelta(days=7),
-        )
-    ) or 0
-    overdue_counters = db.scalar(
-        select(func.count(Case.id)).where(
+        ).label("hearings_next_7_days"),
+        func.count(Case.id).filter(
             Case.ca_due_date < today,
             Case.ca_filed_at.is_(None),
-        )
-    ) or 0
+        ).label("overdue_counters"),
+    )).one()
+    total = int(totals.cases or 0)
+    review_count = int(totals.needs_review or 0)
+    not_decided = int(totals.not_decided or 0)
+    open_count = int(totals.open or 0)
+    hearings_today = int(totals.hearings_today or 0)
+    hearings_next_7_days = int(totals.hearings_next_7_days or 0)
+    overdue_counters = int(totals.overdue_counters or 0)
 
     status_rows = db.execute(
         select(Case.status, func.count(Case.id)).group_by(Case.status)
