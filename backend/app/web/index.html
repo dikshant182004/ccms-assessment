@@ -308,7 +308,7 @@ $("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 
 function metric(label,value){return '<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>'}
 function caseRow(c,cols){
-  return '<tr tabindex="0" role="button" aria-label="Open case '+esc(c.case_no)+'" onclick="openCase('+c.id+')" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\'){event.preventDefault();openCase('+c.id+')}">'+
+  return '<tr tabindex="0" role="button" aria-label="Open case '+esc(c.case_no)+'" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openCase('+c.id+')}">'+
     '<td class="cno">'+esc(c.case_no)+'</td>'+
     (cols.includes("petitioner")?'<td>'+esc(c.petitioner_name)+'</td>':'')+
     (cols.includes("court")?'<td>'+esc(c.court)+'</td>':'')+
@@ -341,7 +341,7 @@ async function loadWorkspace(){
     const rows=await api("/review/queue");
     metrics.innerHTML=metric("Cases awaiting review",rows.length);
     content.innerHTML='<div class="tw"><table class="case-table" id="cell-review"><thead><tr><th>Case</th><th>Reason</th><th>Department</th><th>Status</th></tr></thead><tbody></tbody></table></div>';
-    $("#cell-review tbody").innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\\'Enter\\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.review_reason||"—")+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">No pending human reviews.</td></tr>';
+    $("#cell-review tbody").innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.review_reason||"—")+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td></tr>').join(""):'<tr><td colspan="4" class="empty">No pending human reviews.</td></tr>';
   }
 }
 async function loadNodalWorkspace(metrics,content){
@@ -379,7 +379,7 @@ async function loadDash(){
       const c=d.senthil_case;
       $("#senthil-highlight").innerHTML='<h3>Priority case · Mr. Senthil</h3><button class="case-link" onclick="openCase('+c.id+')">'+esc(c.case_no)+'</button><p><b>'+esc(c.petitioner_name)+'</b></p><p>'+esc(c.department||"Department not assigned")+' · '+badge(c.status)+'</p><p class="muted">First hearing: '+fdate(c.hearing_date)+'</p>';
     }else{$("#senthil-highlight").innerHTML='<h3>Priority case · Mr. Senthil</h3><p class="muted">WP/47321/2026 is not present in the current database.</p>'}
-    $("#recent-table tbody").innerHTML=d.recent_cases.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\\'Enter\\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.hearing_date)+'</td></tr>').join("");
+    $("#recent-table tbody").innerHTML=d.recent_cases.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.hearing_date)+'</td></tr>').join("");
   }catch(e){flash("Dashboard could not load: "+e.message,true)}
 }
 
@@ -396,7 +396,7 @@ async function loadCases(){
   if($("#f-dept").value)p.set("department",$("#f-dept").value);
   const rows=await api("/cases?"+p);state.caseRows=rows;
   const body=$("#ctable tbody");
-  body.innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\\'Enter\\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.court)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.first_hearing_date)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No cases match.</td></tr>';
+  body.innerHTML=rows.length?rows.map(c=>'<tr tabindex="0" role="button" onclick="openCase('+c.id+')" onkeydown="if(event.key===\'Enter\')openCase('+c.id+')"><td class="cno">'+esc(c.case_no)+'</td><td>'+esc(c.court)+'</td><td>'+esc(c.petitioner_name)+'</td><td>'+esc(c.routed_department||"—")+'</td><td>'+badge(c.status)+'</td><td>'+fdate(c.first_hearing_date)+'</td></tr>').join(""):'<tr><td colspan="6" class="empty">No cases match.</td></tr>';
   $("#pg-info").textContent="page "+state.page;$("#pg-prev").disabled=state.page<=1;$("#pg-next").disabled=rows.length<25;
 }
 $("#f-go").onclick=()=>{state.page=1;loadCases().catch(e=>flash(e.message,true))};
@@ -406,7 +406,7 @@ $("#pg-next").onclick=()=>{state.page++;loadCases().catch(e=>flash(e.message,tru
 
 async function loadDepts(){
   const ds=await api("/departments");
-  $("#depttable tbody").innerHTML=ds.map(d=>'<tr tabindex="0" role="button" onclick="deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')" onkeydown="if(event.key===\\'Enter\\')deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')"><td>'+esc(d.name)+'</td><td>'+d.total_cases+'</td><td>'+d.open_cases+'</td><td>'+((d.total_cases-d.open_cases)||0)+'</td></tr>').join("");
+  $("#depttable tbody").innerHTML=ds.map(d=>'<tr tabindex="0" role="button" onclick="deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')" onkeydown="if(event.key===\'Enter\')deptDetail('+JSON.stringify(d.name).replace(/"/g,"&quot;")+')"><td>'+esc(d.name)+'</td><td>'+d.total_cases+'</td><td>'+d.open_cases+'</td><td>'+((d.total_cases-d.open_cases)||0)+'</td></tr>').join("");
 }
 async function deptDetail(name){
   const [rows,asos]=await Promise.all([api("/departments/"+encodeURIComponent(name)+"/cases?page_size=100"),api("/departments/"+encodeURIComponent(name)+"/asos")]);
@@ -424,10 +424,10 @@ function detailActionMarkup(c){
     return '<div class="acts noprint"><label for="a-aso">Assign to section ASO</label><select id="a-aso"><option value="">Choose ASO…</option></select><button class="pri" onclick="assignFromDetail('+c.id+')">Assign case</button></div>';
   }
   if(profile.role==="SECTION_ASO"&&profile.user_id===c.aso_user_id&&c.status==="WITH_ASO"){
-    return '<div class="acts noprint"><input id="a-rej" placeholder="Reason if not our subject" aria-label="Rejection reason"><button class="sec" onclick="act('+c.id+',\\'reject\\',{reason:$(\\'#a-rej\\').value})">Return to nodal officer</button><button class="pri" onclick="act('+c.id+',\\'milestone\\',{milestone:\\'sent_for_vetting\\'})">Send draft for vetting</button></div>';
+    return '<div class="acts noprint"><input id="a-rej" placeholder="Reason if not our subject" aria-label="Rejection reason"><button class="sec" onclick="act('+c.id+',\'reject\',{reason:$(\'#a-rej\').value})">Return to nodal officer</button><button class="pri" onclick="act('+c.id+',\'milestone\',{milestone:\'sent_for_vetting\'})">Send draft for vetting</button></div>';
   }
   if(profile.role==="CCMS_CELL"&&c.status!=="COUNTER_FILED"){
-    return '<div class="acts noprint"><label for="a-dept">Manual department routing</label><select id="a-dept"><option value="">Choose department…</option></select><button class="pri" onclick="act('+c.id+',\\'route\\',{department:$(\\'#a-dept\\').value})">Route case</button></div>';
+    return '<div class="acts noprint"><label for="a-dept">Manual department routing</label><select id="a-dept"><option value="">Choose department…</option></select><button class="pri" onclick="act('+c.id+',\'route\',{department:$(\'#a-dept\').value})">Route case</button></div>';
   }
   return '<p class="role-note">Read-only in this demo role, or no action is available at the current workflow stage.</p>';
 }
@@ -445,7 +445,7 @@ async function renderReviewResolution(c){
     const ds=await api("/departments");
     decision='<label for="review-dept">Confirm or select department</label><select id="review-dept"><option value="">Choose department…</option>'+ds.map(x=>'<option value="'+esc(x.name)+'"'+(x.name===c.routed_department?' selected':'')+'>'+esc(x.name)+'</option>').join("")+'</select>';
   }
-  return '<div class="review-box noprint"><h3>Human review decision</h3><p class="muted">Choose a resolution and record why. The original imported rows remain untouched.</p><div class="acts">'+decision+'<input id="review-note" maxlength="500" placeholder="Decision note (min 5 characters)" aria-label="Human review decision note"><button class="pri" onclick="resolveReview('+c.id+',\\''+esc(c.review_reason||"")+'\\')">Confirm decision</button></div></div>';
+  return '<div class="review-box noprint"><h3>Human review decision</h3><p class="muted">Choose a resolution and record why. The original imported rows remain untouched.</p><div class="acts">'+decision+'<input id="review-note" maxlength="500" placeholder="Decision note (min 5 characters)" aria-label="Human review decision note"><button class="pri" onclick="resolveReview('+c.id+',\''+esc(c.review_reason||"")+'\')">Confirm decision</button></div></div>';
 }
 async function openCase(id){
   try{
@@ -455,7 +455,7 @@ async function openCase(id){
     const assigns=(c.assignments||[]).map(a=>'<tr><td>'+esc(a.aso_user_id)+'</td><td>'+esc(a.status)+'</td><td>'+esc(new Date(a.assigned_at).toLocaleDateString())+'</td><td>'+esc(a.release_reason||"—")+'</td></tr>').join("");
     const actions=detailActionMarkup(c);
     const review=await renderReviewResolution(c);
-    $("#printarea").innerHTML='<div class="xrow"><h2 style="margin:0">'+esc(c.case_no)+' '+badge(c.status)+'</h2><div><button class="sec noprint" onclick="window.print()">Print</button> <button class="detail-close noprint" onclick="$(\\'#modal\\').classList.remove(\\'on\\')">Close</button></div></div>'+
+    $("#printarea").innerHTML='<div class="xrow"><h2 style="margin:0">'+esc(c.case_no)+' '+badge(c.status)+'</h2><div><button class="sec noprint" onclick="window.print()">Print</button> <button class="detail-close noprint" onclick="$(\'#modal\').classList.remove(\'on\')">Close</button></div></div>'+
       '<p class="muted">CNR '+esc(c.cnr)+' · '+esc(c.court)+' · received '+esc(new Date(c.received_at).toLocaleDateString())+' ('+esc(c.received_via)+')</p>'+
       '<div class="kv"><b>Department</b><div>'+esc(c.routed_department||"NOT DECIDED")+'</div><b>ASO</b><div>'+esc(c.aso_user_id||"—")+'</div><b>First hearing</b><div>'+fdate(c.first_hearing_date)+'</div><b>Counter affidavit due</b><div>'+fdate(c.ca_due_date)+'</div><b>Routing source</b><div>'+esc(c.routing_source||"—")+'</div>'+(c.needs_review?'<b>Review reason</b><div>'+esc(c.review_reason||"Needs review")+'</div>':'')+'</div>'+
       '<div class="kv"><b>Petitioner</b><div>'+esc(c.petitioner_name)+'</div><b>Respondents</b><div>'+esc(c.respondents)+'</div></div>'+actions+review+
