@@ -253,7 +253,8 @@
 <script>
 
 "use strict";
-const $=(s,el=document)=>el.querySelector(s), $=(s,el=document)=>[...el.querySelectorAll(s)];
+const $=(s,el=document)=>el.querySelector(s);
+const queryAll=(s,el=document)=>[...el.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fdate=d=>d?String(d).split("-").reverse().join("-"):"—";
 const STATUS=["RECEIVED","NOT_DECIDED","AWAITING_REVIEW","WITH_DEPARTMENT","WITH_ASO","REJECTED_REASSIGNMENT_REQUIRED","WITH_LAW_OFFICER","VETTED","SECRETARY_APPROVED","COUNTER_FILED"];
@@ -298,7 +299,7 @@ async function initRoles(){
   setProfile("DEPUTY_SECRETARY");
 }
 function tab(name){
-  $("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
+  queryAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===name));
   ["workspace","dash","cases","depts","review","assist"].forEach(t=>$("#tab-"+t).hidden=t!==name);
   if(name==="workspace")loadWorkspace();
   if(name==="dash")loadDash();
@@ -306,7 +307,7 @@ function tab(name){
   if(name==="depts")loadDepts();
   if(name==="review")loadReview();
 }
-$("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+queryAll("nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 (async()=>{try{const h=await(await fetch("/api/health")).json();$("#hdot").className="dot"+(h.status==="ok"?" ok":"");$("#htxt").textContent=h.status==="ok"?"CCMS online":"database unreachable"}catch(e){$("#htxt").textContent="offline"}})();
 
 function metric(label,value){return '<div class="metric"><strong>'+esc(value)+'</strong><span>'+esc(label)+'</span></div>'}
@@ -502,7 +503,7 @@ async function ask(q){
 async function openCaseByNo(no){tab("cases");$("#f-q").value=no;state.page=1;await loadCases();if(state.caseRows[0])openCase(state.caseRows[0].id)}
 $("#ask-go").onclick=()=>{ask($("#ask").value);$("#ask").value=""};
 $("#ask").addEventListener("keydown",e=>{if(e.key==="Enter"){ask($("#ask").value);$("#ask").value=""}});
-$(".sugg button").forEach(b=>b.onclick=()=>ask(b.textContent));
+queryAll(".sugg button").forEach(b=>b.onclick=()=>ask(b.textContent));
 initRoles().catch(e=>flash("Could not load demo officer profiles: "+e.message,true));
 </script>
 </body>
