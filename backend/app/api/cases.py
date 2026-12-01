@@ -6,7 +6,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel
 from sqlalchemy import or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import AsoAssignment, AssignmentStatus, Case, CaseStatus, Department, User
@@ -70,7 +70,7 @@ def list_cases(
     page_size: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
-    stmt = select(Case)
+    stmt = select(Case).options(selectinload(Case.assignments), selectinload(Case.routed_department))
     if status:
         try:
             CaseStatus(status)
