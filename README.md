@@ -2,8 +2,9 @@
 
 Making sure every High Court case filed against the Tamil Nadu Government
 reaches the right officer in time to reply. This repository contains
-**milestones 1–3 of the rebuild**: reliable ingestion, department routing and
-case workflow, and the e-filing classification service — with the full
+**milestones 1–5 of the rebuild**: reliable ingestion, department routing and
+case workflow, the e-filing classification service, the officer-facing
+frontend, and the grounded case assistant — with the full
 automated test suite, including tests that run against the real historical
 data and the supplied vendor mock middleware.
 
@@ -104,7 +105,7 @@ advice; unreachable/no-key model fails honestly.
 ## Tests
 
 ```bash
-# 89 tests, ~74s, against real PostgreSQL (never SQLite)
+# 99 tests, ~75s, against real PostgreSQL (never SQLite)
 export CCMS_TEST_DATABASE_URL='postgresql+psycopg://ccms:ccms@localhost:5432/ccms_test'
 #   or: pip install pgserver  (embedded PostgreSQL, used automatically when unset)
 pytest backend/tests routing_service/tests
@@ -165,11 +166,12 @@ repository already define the same topology.
 
 ## Status and roadmap
 
-Done: milestones 1–3 (see findings.md for the full account). Next:
-React frontend, Deputy Secretary dashboard (the verified delay numbers are in
-findings.md §1.4), Gemini case assistant, event-driven notifications (the
-chosen extra feature — today 100% of WhatsApp traffic is login OTPs), and
-deployment.
+Done: milestones 1–5 — the frontend ships as one self-contained page (no build
+step, see "Frontend + assistant" above), the assistant is grounded with
+guardrails, and the post-review hardening in findings.md §7 is applied. Next:
+Deputy Secretary dashboard (the verified delay numbers are in findings.md
+§1.4), event-driven notifications (the chosen extra feature — today 100% of
+WhatsApp traffic is login OTPs), and deployment.
 
 Known limitations: the officer-facing screens are API-only until milestone 4;
 the ML department classifier is a baseline (TF-IDF + Logistic Regression) with
