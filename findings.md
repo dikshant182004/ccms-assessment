@@ -310,19 +310,26 @@ partial unique indexes and advisory locks):
   `AUTO_FETCH`/`MANUAL_SYNC`) so reconciliation runs are distinguishable in
   audit.
 
-## 4. What is NOT in this push (deliberately)
+## 4. Remaining scope after the role-workspace and dashboard update
 
-Milestones 4–6 remain: React frontend (login, case lists/details, department
-and ASO screens, Deputy Secretary dashboard with the delay analysis above),
-Gemini case assistant ("Ask about this case" — the WhatsApp log contains only
-OTP messages, so case communications will start from help-desk tickets and
-case history, with explicit "no case-specific communication exists"
-answers), event-driven notifications (the chosen extra feature — outbox +
-worker + simulated WhatsApp, per the interviews), and deployment (Docker
-Compose is ready; managed PostgreSQL + Render/Railway next). The database
-schema and API already carry what those phases need (`case_events` audit,
-`fetch_runs` failure visibility, review queues), so none of them will require
-rework of the ingestion core.
+The current single-page frontend includes a demo role selector for Deputy
+Secretary, department nodal officer, section ASO and CCMS cell. The selector
+changes the visible workspace and available UI actions; it is deliberately
+not real authentication or server-side authorization. The Deputy Secretary
+dashboard now reads a single aggregate endpoint and renders status,
+department-workload and milestone-delay charts, overdue counter deadlines,
+and the WP/47321/2026 priority case. The nodal workspace shows incoming and
+returned department cases; the ASO workspace filters to active assignments
+for the selected demo user. The CCMS cell can resolve routing ambiguity and
+legacy assignment conflicts through an audited human-review action.
+
+The remaining assistant gap is the assignment's case-specific communication
+experience: the current assistant is global CCMS Q&A grounded in database
+records, not a case-detail box that retrieves that case's WhatsApp messages
+and help-desk tickets. The supplied WhatsApp export contains OTP traffic only,
+and there is no help-desk ticket source integrated in this repository, so
+those communications must not be fabricated. Deployment and optional
+event-driven notifications remain future work.
 
 ## 5. How to run it
 
@@ -331,24 +338,29 @@ See `README.md` (quickstart, historical import, tests, Docker, deployment).
 ## 6. Milestones 4-5: frontend + assistant
 
 **Frontend (M4).** One self-contained page served by the backend at `GET /`
-(`backend/app/web/index.html`, no build step, no npm): dashboard (live counts,
-38 departments, newest cases), case search with filters and pagination, case
-detail with the full workflow actions (assign ASO, reject, route, milestones),
-department queues, the review queue, and the assistant. T-103 is honoured in
-the UI itself (petitioner names are never truncated in the detail view or the
-print view); T-108 is honoured with a print stylesheet that prints only the
-case sheet with 25 mm margins for green-ink corrections. Verified in a real
-browser: dashboard numbers from the live DB (4,997 cases, 38 departments, 102
-review flags), modal + actions render, no JS console errors, and no horizontal
-overflow at a 375 px phone viewport.
+(`backend/app/web/index.html`, no build step, no npm). The top-right demo
+selector previews Deputy Secretary, nodal officer, section ASO and CCMS cell
+workspaces. Nodal officers see their department's incoming/rejected queue and
+ASO assignment controls; ASOs see cases actively assigned to their selected
+demo user and the reject/send-for-vetting actions; the CCMS cell sees the
+human-review queue. The selector is a presentation mechanism, not production
+authentication or authorization. The Deputy Secretary dashboard consumes
+`GET /api/dashboard/summary` and renders workflow status, department workload
+and median elapsed-days charts, sample coverage, overdue deadlines and the
+WP/47321/2026 priority case. Case lists are keyboard-focusable and the layout
+is responsive. The dashboard query computes aggregates in SQL and computes
+delay medians only from recorded timestamp pairs; missing intervals are not
+estimated.
 
 **Assistant (M5).** The intended task is what the officers asked for in the
 conversations: administrative questions about cases, departments, hearings
 and workflow ("I don't want a dashboard. I want to be told."). Simple by
 design: deterministic retrieval from PostgreSQL (case numbers, departments +
 aliases, upcoming hearings, review queue, not-decided, free-text) -> strict
-grounded prompt -> Gemini Flash (`gemini-2.0-flash` by default; there is no
-model id "gemini-3.8-flash", so the model is a setting) -> output guardrails.
+grounded prompt -> configurable Gemini model (the current default is
+`gemini-3.5-flash-lite`) -> output guardrails. This remains global CCMS Q&A;
+case-specific WhatsApp and help-desk ticket retrieval is not implemented
+because those source records are not integrated into the repository.
 
 Guardrails, each pinned by a test:
 - **Grounding**: the system prompt orders the model to answer only from the
@@ -366,8 +378,12 @@ Guardrails, each pinned by a test:
   server-side setting and never reaches the browser.
 
 The Gemini endpoint is mocked in tests (`httpx.MockTransport`): no key and no
-network are needed to run the suite. 89 tests, all passing against real
-PostgreSQL.
+network are needed to run the assistant unit tests. The new dashboard test in
+`test_historical_integration.py` deliberately imports the actual historical
+pack and asserts 4,997 canonical cases, all 38 departments, WP/47321/2026 and
+non-empty delay samples computed from real milestone timestamps. The updated
+tests have been added to the suite; they must be run against PostgreSQL before
+claiming the current branch is green.
 
 ## 7. Post-review hardening
 
