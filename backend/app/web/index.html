@@ -350,10 +350,11 @@ async function loadWorkspace(){
 async function loadNodalWorkspace(metrics,content){
   if(!profile.department){metrics.innerHTML="";content.innerHTML='<div class="empty-state">No department is linked to this demo officer.</div>';return}
   const path="/departments/"+encodeURIComponent(profile.department);
-  const [queue,all,asos]=await Promise.all([api(path+"/queue"),api(path+"/cases?page_size=200"),api(path+"/asos")]);
+  const [queue,all,asos,deptStats]=await Promise.all([api(path+"/queue"),api(path+"/cases?page_size=200"),api(path+"/asos"),api("/departments")]);
+  const dept=deptStats.find(x=>x.name===profile.department);
   const returned=queue.filter(c=>c.status==="REJECTED_REASSIGNMENT_REQUIRED").length;
-  metrics.innerHTML=metric("Cases in department",all.length)+metric("Need nodal action",queue.length)+metric("Returned by section",returned)+metric("Available section ASOs",asos.length);
-  content.innerHTML='<h3>Incoming and returned cases</h3><p class="table-caption">These cases need nodal review or reassignment. Open a case to inspect its history and assign a section ASO.</p><div class="tw"><table class="case-table" id="nodal-queue"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div><h3>All department cases</h3><div class="tw"><table class="case-table" id="nodal-all"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
+  metrics.innerHTML=metric("Cases in department",dept?dept.total_cases:all.length)+metric("Need nodal action",queue.length)+metric("Returned by section",returned)+metric("Available section ASOs",asos.length);
+  content.innerHTML='<h3>Incoming and returned cases</h3><p class="table-caption">These cases need nodal review or reassignment. Open a case to inspect its history and assign a section ASO.</p><div class="tw"><table class="case-table" id="nodal-queue"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div><h3>Recent department cases (up to 200)</h3><div class="tw"><table class="case-table" id="nodal-all"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
   renderCaseTable(queue,"#nodal-queue",["petitioner"]);
   renderCaseTable(all,"#nodal-all",["petitioner"]);
 }
@@ -363,7 +364,7 @@ async function loadAsoWorkspace(metrics,content){
   const vetting=rows.filter(c=>c.status==="WITH_LAW_OFFICER").length;
   const overdue=rows.filter(c=>c.ca_due_date&&c.ca_due_date<today()&&c.status!=="COUNTER_FILED").length;
   metrics.innerHTML=metric("Cases assigned to you",rows.length)+metric("Drafting / action pending",active)+metric("With law officer",vetting)+metric("Overdue counter deadlines",overdue);
-  content.innerHTML='<h3>Your assigned cases</h3><p class="table-caption">Only cases with an active assignment to '+esc(profile.user_id)+' are shown. Open a case to record permitted ASO actions.</p><div class="tw"><table class="case-table" id="aso-cases"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
+  content.innerHTML='<h3>Your assigned cases (up to 200)</h3><p class="table-caption">Only cases with an active assignment to '+esc(profile.user_id)+' are shown. Open a case to record permitted ASO actions.</p><div class="tw"><table class="case-table" id="aso-cases"><thead><tr><th>Case</th><th>Petitioner</th><th>Department</th><th>Status</th><th>Hearing</th></tr></thead><tbody></tbody></table></div>';
   renderCaseTable(rows,"#aso-cases",["petitioner"]);
 }
 async function loadDash(){
