@@ -115,4 +115,7 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print("mock HC middleware on http://localhost:8025  (%d records, FAIL_RATE=%s)" % (len(CASES), FAIL_RATE))
-    ThreadingHTTPServer(("0.0.0.0", 8025), H).serve_forever()
+    host = os.environ.get("HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", "8025"))
+    print("mock HC middleware on http://%s:%d  (%d records, FAIL_RATE=%s)" % (host, port, len(CASES), FAIL_RATE))
+    ThreadingHTTPServer((host, port), H).serve_forever()
