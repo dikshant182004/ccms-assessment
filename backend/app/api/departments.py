@@ -239,6 +239,8 @@ def resolve_review(
             active.status = AssignmentStatus.RELEASED
             active.released_at = utcnow()
             active.release_reason = "Replaced by human resolution of legacy assignment conflict"
+            # Release first so the partial unique index permits the new active row.
+            db.flush()
         if not active or active.aso_user_id != selected.user_id:
             db.add(AsoAssignment(
                 case_id=case_id,
@@ -248,6 +250,8 @@ def resolve_review(
                 status=AssignmentStatus.ACTIVE,
                 source="HUMAN_REVIEW",
             ))
+            if case.status in (CaseStatus.WITH_DEPARTMENT, CaseStatus.REJECTED_REASSIGNMENT_REQUIRED):
+                case.status = CaseStatus.WITH_ASO
         decision = {"selected_aso_user_id": selected.user_id}
     else:
         if body.selected_aso_user_id:
