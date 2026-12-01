@@ -52,10 +52,9 @@ class Settings(BaseSettings):
     # Server-side only: the browser never receives the key. Empty disables
     # the assistant (the endpoint returns 503 with a clear message).
     assistant_api_key: str = ""
-    # Any Gemini chat model the key allows. There is no model id
-    # "gemini-3.8-flash"; set CCMS_ASSISTANT_MODEL to whatever your key
-    # supports if the default does not work.
-    assistant_model: str = "gemini-2.0-flash"
+    # Gemini 3.5 Flash-Lite is a cost-efficient model for short, grounded
+    # administrative Q&A. Override with CCMS_ASSISTANT_MODEL when needed.
+    assistant_model: str = "gemini-3.5-flash-lite"
     assistant_timeout_seconds: float = 20.0
     assistant_max_output_tokens: int = 600
     assistant_max_question_chars: int = 500
