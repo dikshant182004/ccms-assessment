@@ -22,7 +22,7 @@ from app.services.ingestion.ingestor import Ingestor
 from conftest import FakeSource, make_record
 
 SETTINGS = Settings(ingest_overlap_minutes=0)
-ASETTINGS = Settings(assistant_api_key="test-key", assistant_model="gemini-2.0-flash")
+ASETTINGS = Settings(assistant_api_key="test-key", assistant_model="gemini-3.5-flash-lite")
 
 
 def gemini_transport(reply: str = "ok", statuses: list[int] | None = None,
