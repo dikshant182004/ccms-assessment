@@ -28,6 +28,8 @@ from app.models import (
     UserRole,
 )
 
+from app.util import utcnow
+
 # milestone -> (case column set on transition, allowed source statuses)
 MILESTONES: dict[str, tuple[str, frozenset[CaseStatus]]] = {
     "sent_for_vetting": ("sent_for_vetting_at", frozenset({CaseStatus.WITH_ASO})),
@@ -124,7 +126,7 @@ def assign_aso(
             "(REJECTED_REASSIGNMENT_REQUIRED)"
         )
 
-    now = assigned_at or datetime.utcnow()
+    now = assigned_at or utcnow()
     assignment = AsoAssignment(
         case_id=case.id,
         aso_user_id=aso_user_id,
@@ -170,7 +172,7 @@ def reject_case(
     ).scalar_one_or_none()
     if active is None:
         raise WorkflowError("case has no active ASO assignment to reject")
-    now = rejected_at or datetime.utcnow()
+    now = rejected_at or utcnow()
     active.status = AssignmentStatus.RELEASED
     active.released_at = now
     active.release_reason = reason.strip()
@@ -210,7 +212,7 @@ def route_manually(
             "case has an active ASO assignment in another department; "
             "release it before re-routing"
         )
-    now = routed_at or datetime.utcnow()
+    now = routed_at or utcnow()
     old = case.routed_department.name if case.routed_department else None
     case.routed_department_id = dept.id
     case.routed_at = now
@@ -249,7 +251,7 @@ def advance_milestone(
             f"milestone {milestone} requires status "
             f"{' or '.join(s.value for s in allowed)}; case is {_sv(case.status)}"
         )
-    now = at or datetime.utcnow()
+    now = at or utcnow()
     setattr(case, column, now)
     case.status = MILESTONE_NEXT_STATUS[milestone]
     _log_event(session, case, milestone.upper(), actor, {"status_after": _sv(case.status)})

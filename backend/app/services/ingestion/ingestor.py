@@ -46,6 +46,7 @@ from app.models import (
 )
 from app.services.ingestion.records import MiddlewareCase
 from app.services.ingestion.sources import ApiSource, CsvSource
+from app.util import utcnow
 
 log = logging.getLogger("ccms.ingest")
 
@@ -115,7 +116,7 @@ class Ingestor:
 
             route_fn = route_respondents
         self.route_fn = route_fn
-        self.clock = clock or datetime.utcnow
+        self.clock = clock or utcnow
         if source_kind is None:
             source_kind = (
                 IngestSourceKind.API if isinstance(source, ApiSource) else IngestSourceKind.CSV
@@ -447,7 +448,7 @@ class Ingestor:
                     attempts=1,
                     error="another ingestion run holds the advisory lock",
                     window_until=now,
-                    finished_at=datetime.utcnow(),
+                    finished_at=utcnow(),
                 )
                 session.add(run)
                 session.flush()
@@ -466,7 +467,7 @@ class Ingestor:
                     status=FetchRunStatus.FAILED,
                     attempts=attempts,
                     error=error,
-                    finished_at=datetime.utcnow(),
+                    finished_at=utcnow(),
                 )
                 session.add(run)
                 session.flush()

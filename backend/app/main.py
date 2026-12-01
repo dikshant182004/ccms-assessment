@@ -6,6 +6,7 @@ single-page frontend served at / (4) and the grounded AI assistant (5).
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -24,10 +25,19 @@ settings = get_settings()
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    if settings.auto_create_tables:
+        # dev convenience only; production uses Alembic (docker entrypoint / CI)
+        Base.metadata.create_all(bind=engine)
+    yield
+
+
 app = FastAPI(
     title="CCMS - Court Case Monitoring System",
     version="0.1.0",
     description="Reliable High Court case ingestion, department routing and workflow for the Tamil Nadu Government CCMS rebuild.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -62,10 +72,3 @@ def health():
     except Exception:
         db_ok = False
     return {"status": "ok" if db_ok else "degraded", "database": "ok" if db_ok else "unreachable"}
-
-
-@app.on_event("startup")
-def startup() -> None:
-    if settings.auto_create_tables:
-        # dev convenience only; production uses Alembic (docker entrypoint / CI)
-        Base.metadata.create_all(bind=engine)

@@ -6,6 +6,10 @@ Test database resolution order:
 2. an embedded PostgreSQL (pip package ``pgserver``), cluster in the
    repo-local .pgserver directory (socket only), database ``ccms_test``.
 
+In both cases a missing database is created automatically (the connecting
+role needs CREATEDB; the ``postgres`` superuser has it), so a fresh checkout
+can simply run pytest — no manual ``CREATE DATABASE`` and no ``psql`` needed.
+
 The application database URL is forced to the test database BEFORE any
 ``app.*`` import, so every component under test (engine, session factory,
 ingestor) runs against the same real Postgres instance. SQLite is never
@@ -26,9 +30,44 @@ for p in (str(REPO), str(REPO / "backend"), str(REPO / "scripts")):
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 
+def _create_test_database(url: str) -> None:
+    """Create the database named in ``url`` if the server does not have it yet.
+
+    Fresh checkouts have no test database (and Windows machines often have no
+    ``psql`` on PATH), so the suite creates it itself instead of erroring with
+    'database "ccms_test" does not exist'.
+    """
+    import psycopg
+    from sqlalchemy.engine import make_url
+
+    parsed = make_url(url)
+    name = parsed.database or "ccms_test"
+    admin = parsed.set(drivername="postgresql", database="postgres")
+    try:
+        conn = psycopg.connect(admin.render_as_string(hide_password=False))
+    except psycopg.errors.InvalidCatalogName:  # servers without a postgres database
+        conn = psycopg.connect(
+            admin.set(database="template1").render_as_string(hide_password=False)
+        )
+    with conn:
+        conn.autocommit = True
+        if conn.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone():
+            return
+        safe = name.replace('"', '""')
+        try:
+            conn.execute(f'CREATE DATABASE "{safe}"')
+        except psycopg.errors.InsufficientPrivilege as exc:
+            raise RuntimeError(
+                f"Test database {name!r} does not exist and this role may not "
+                f"create databases. Create it once as a superuser, e.g.:\n"
+                f"  psql -h <host> -U postgres -d postgres -c 'CREATE DATABASE {name};'"
+            ) from exc
+
+
 def _test_database_url() -> str:
     url = os.environ.get("CCMS_TEST_DATABASE_URL")
     if url:
+        _create_test_database(url)
         return url
     try:
         import pgserver
