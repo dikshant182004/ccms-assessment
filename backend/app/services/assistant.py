@@ -130,10 +130,15 @@ def retrieve(db: Session, question: str, settings: Settings) -> list[Case]:
                 seen.add(case.case_no)
                 picked.append(case)
 
-    # 1. explicit case numbers in the question
-    case_nos = _CASE_NO_RE.findall(question.upper())
+    # 1. Explicit case numbers are an exact lookup, not a fuzzy retrieval hint.
+    # Return immediately so unrelated department/hearing/recent records can
+    # never crowd the requested case out of the context.
+    case_nos = list(dict.fromkeys(_CASE_NO_RE.findall(question.upper())))
     if case_nos:
-        add_all(select(Case).where(Case.case_no.in_(case_nos)).limit(cap))
+        exact = db.execute(
+            select(Case).where(Case.case_no.in_(case_nos)).order_by(Case.case_no)
+        ).scalars().all()
+        return exact
 
     # 2. questions about a specific department
     dept_ids = _department_ids_in_question(db, q_lower)
@@ -191,10 +196,8 @@ def retrieve(db: Session, question: str, settings: Settings) -> list[Case]:
             .limit(cap)
         )
 
-    # 7. nothing matched -> the newest cases, so the model still has ground truth
-    if not picked:
-        add_all(select(Case).order_by(Case.received_at.desc()).limit(cap))
-
+    # Do not pad an unmatched targeted query with unrelated recent cases.
+    # An empty retrieval is safer than giving the model irrelevant records.
     return picked[:cap]
 
 
@@ -297,7 +300,55 @@ def answer_question(
             "assistant not configured: set CCMS_ASSISTANT_API_KEY (a Gemini API key)"
         )
     summary = _summary(db)
+    requested_case_nos = list(dict.fromkeys(_CASE_NO_RE.findall(question.upper())))
     cases = retrieve(db, question, settings)
+
+    # Exact case-number questions are answered from the canonical row itself.
+    # This avoids an LLM incorrectly overlooking a record that SQL found,
+    # and avoids spending a Gemini call for deterministic status fields.
+    if requested_case_nos:
+        if not cases:
+            return {
+                "answer": (
+                    "I couldn't find an exact match for "
+                    + ", ".join(f"[{no}]" for no in requested_case_nos)
+                    + " in the canonical CCMS case records."
+                ),
+                "cited_cases": [],
+                "guardrails": {
+                    "grounded": True, "context_cases": 0,
+                    "citations_kept": 0, "invalid_citations_removed": [],
+                },
+                "model": "database-exact-lookup",
+            }
+        lines = []
+        exact_citations = []
+        for case in cases:
+            status = getattr(case.status, "value", case.status)
+            department = case.routed_department.name if case.routed_department else "Not decided"
+            aso = case.aso_user_id or "Not assigned"
+            lines.append(
+                f"[{case.case_no}] is currently {status}. Department: {department}. "
+                f"ASO: {aso}. First hearing: {_fmt(case.first_hearing_date)}. "
+                f"Counter affidavit due: {_fmt(case.ca_due_date)}. "
+                f"Human review required: {'yes' if case.needs_review else 'no'}."
+            )
+            exact_citations.append({
+                "case_no": case.case_no,
+                "cnr": case.cnr,
+                "department": department if department != "Not decided" else None,
+                "status": status,
+            })
+        return {
+            "answer": " ".join(lines),
+            "cited_cases": exact_citations,
+            "guardrails": {
+                "grounded": True, "context_cases": len(cases),
+                "citations_kept": len(cases), "invalid_citations_removed": [],
+            },
+            "model": "database-exact-lookup",
+        }
+
     context = render_context(summary, cases)
     answer = call_gemini(question, context, settings, transport=transport)
     valid_nos = {c.case_no for c in cases}
