@@ -4,7 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import AsoAssignment, AssignmentStatus, Case, CaseEvent, CaseStatus, Department, DepartmentAlias, LegacyCcmsCase, User, UserRole
@@ -73,7 +73,7 @@ def department_cases(
     dept = db.execute(select(Department).where(Department.name == name)).scalar_one_or_none()
     if dept is None:
         raise HTTPException(status_code=404, detail=f"unknown department {name!r}")
-    stmt = select(Case).where(Case.routed_department_id == dept.id)
+    stmt = select(Case).options(selectinload(Case.assignments), selectinload(Case.routed_department)).where(Case.routed_department_id == dept.id)
     if status:
         try:
             CaseStatus(status)
