@@ -424,14 +424,14 @@ against the code before fixing and is pinned by a test (suite: **99 passed**):
 Deliberately NOT changed (demo scope, production items recorded for the
 deployment milestone):
 
-- **No role-based authorization on officer actions.** `X-Acting-User` is
-  validated against the users table only, so any known user can act in any
-  role, and a missing header acts as `SYSTEM`. This system has no login
-  session (WhatsApp-OTP login is a frontend milestone; the shipped
-  single-page demo uses a user field), and milestone actors (law officer,
-  Secretary) are not CCMS roles at all, so a partial role check would be
-  arbitrary. Production: real authn + role checks (assign = nodal officer,
-  reject = section ASO, route = CCMS cell).
+- **No server-side role authorization on officer actions (intentional demo
+  scope).** The top-right role selector previews the Deputy Secretary, nodal,
+  ASO and CCMS-cell screens and sends `X-Acting-User` for audit attribution.
+  The backend validates that the selected ID exists, but it does not enforce
+  the selected user's role or department. This matches the assignment's
+  demonstration requirement, not a production security model. Production
+  must add authenticated sessions and enforce assign = nodal officer,
+  reject/send-for-vetting = assigned ASO, route/review = CCMS cell.
 - **`POST /api/ingest/run` (including `full=true`) is unauthenticated.** It
   is an operational endpoint; protect it (authn / rate limit) when the
   deployment milestone lands.
