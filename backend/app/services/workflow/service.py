@@ -46,6 +46,12 @@ MILESTONE_NEXT_STATUS = {
     "ca_filed": CaseStatus.COUNTER_FILED,
 }
 
+# an ASO can only be assigned while the case waits for the department (fresh)
+# or waits for reassignment after a rejection - never once work has begun
+ASSIGNABLE_STATUSES = frozenset(
+    {CaseStatus.WITH_DEPARTMENT, CaseStatus.REJECTED_REASSIGNMENT_REQUIRED}
+)
+
 
 class WorkflowError(Exception):
     """Raised when a transition is not allowed."""
@@ -109,6 +115,13 @@ def assign_aso(
             f"case {case.case_no} already has an active assignment "
             f"({active.aso_user_id} since {active.assigned_at}); "
             "reassign requires rejecting or releasing it first"
+        )
+    if case.status not in ASSIGNABLE_STATUSES:
+        raise WorkflowError(
+            f"case {case.case_no} is {_sv(case.status)}; an ASO can only be "
+            "assigned while the case waits for the department "
+            "(WITH_DEPARTMENT) or after a rejection "
+            "(REJECTED_REASSIGNMENT_REQUIRED)"
         )
 
     now = assigned_at or datetime.utcnow()
@@ -182,6 +195,10 @@ def route_manually(
     ).scalar_one_or_none()
     if dept is None:
         raise WorkflowError(f"unknown department: {department_name}")
+    if case.status == CaseStatus.COUNTER_FILED:
+        raise WorkflowError(
+            f"case {case.case_no} is already counter-filed; its routing is final"
+        )
     active = session.execute(
         select(AsoAssignment).where(
             AsoAssignment.case_id == case.id,

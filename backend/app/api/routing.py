@@ -56,6 +56,21 @@ def efiling_suggest(body: EfilingSuggestIn, db: Session = Depends(get_db)):
                     status_code=503,
                     detail=f"routing service error ({resp.status_code}); the filing must be sent for manual review",
                 )
+            if resp.status_code >= 400:
+                # preserve upstream client errors (422 validation, 429
+                # throttling): answering 200 with the error body inside would
+                # look like a successful classification
+                detail = None
+                try:
+                    payload = resp.json()
+                    if isinstance(payload, dict):
+                        detail = payload.get("detail")
+                except ValueError:
+                    detail = None
+                raise HTTPException(
+                    status_code=resp.status_code,
+                    detail=detail or resp.text[:200] or f"routing service returned {resp.status_code}",
+                )
             return resp.json()
     except httpx.HTTPError as exc:
         raise HTTPException(

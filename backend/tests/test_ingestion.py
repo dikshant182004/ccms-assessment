@@ -336,3 +336,70 @@ def test_unroutable_government_case_goes_to_review_not_the_void(db):
         assert case.review_reason == "UNMATCHED_GOVERNMENT_RESPONDENT"
         events = [e.event_type for e in case.events]
         assert "ROUTING_FAILED" in events
+
+
+# ---------------------------------------------------------------- 11
+def test_source_text_correction_lands_when_proceeding_is_unchanged(db):
+    """A feed correction that touches only petitioner/respondent text (every
+    proceeding field identical) must still refresh the canonical case - the
+    early "unchanged" return used to skip the source-text refresh entirely."""
+    from app.models import Department, User, UserRole
+    from app.services.workflow import service as workflow
+
+    make_ingestor(db, FakeSource([make_record()])).run(until=datetime(2026, 11, 20, 12, 0))
+    school_id = aso_id = None
+    with db() as s:
+        case = s.execute(select(Case)).scalar_one()
+        school = s.execute(
+            select(Department).where(Department.name == "School Education")
+        ).scalar_one()
+        aso_id = s.execute(
+            select(User.user_id).where(
+                User.department_id == school.id, User.role == UserRole.SECTION_ASO
+            )
+        ).scalars().first()
+        school_id = school.id
+        workflow.assign_aso(s, case.id, aso_id, "U1101")
+        s.commit()
+
+    corrected = make_record(
+        petitioner_name="சு. லட்சுமி (திருத்தம்)",
+        respondents="R-1 The Secretary to Government, Higher Education Department, Secretariat, Chennai 600 009",
+        updated_at="2026-11-21 09:00:00",
+    )
+    result = make_ingestor(db, FakeSource([corrected])).run(until=datetime(2026, 11, 21, 12, 0))
+    assert result.status == "SUCCESS"
+    assert result.updated == 1 and result.unchanged == 0
+
+    with db() as s:
+        case = s.execute(select(Case)).scalar_one()
+        assert case.petitioner_name == "சு. லட்சுமி (திருத்தம்)"
+        assert case.respondents == corrected["respondents"]
+        # officer work is untouched by a source-text correction
+        assert case.status == CaseStatus.WITH_ASO
+        assert case.aso_user_id == aso_id
+        assert case.routed_department_id == school_id, "routing decisions are never re-made"
+        assert len(s.execute(select(AsoAssignment)).scalars().all()) == 1
+
+
+# ---------------------------------------------------------------- 12
+def test_success_run_records_actual_completion_time(db):
+    """fetch_runs.finished_at must be the completion time, not the start
+    (ingestion duration and monitoring depend on it)."""
+    clock_times = [datetime(2026, 11, 20, 12, 0), datetime(2026, 11, 20, 12, 4, 59)]
+
+    def clock():
+        return clock_times.pop(0) if len(clock_times) > 1 else clock_times[0]
+
+    ingestor = Ingestor(
+        db, FakeSource([make_record()]), settings=SETTINGS,
+        source_kind=IngestSourceKind.API, clock=clock,
+    )
+    result = ingestor.run(until=datetime(2026, 11, 20, 12, 0))
+    assert result.status == "SUCCESS"
+    with db() as s:
+        run = s.execute(select(FetchRun)).scalar_one()
+        # finished_at is timestamptz -> read back tz-aware; compare the instant
+        finished = run.finished_at.replace(tzinfo=None) if run.finished_at.tzinfo else run.finished_at
+        assert finished == datetime(2026, 11, 20, 12, 4, 59)
+        assert finished != run.window_until, "the window end is not the finish time"

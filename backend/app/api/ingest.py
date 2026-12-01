@@ -1,7 +1,7 @@
 """Ingestion status and manual trigger endpoints (failure visibility)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -17,8 +17,24 @@ from app.schemas.case import FetchRunOut, IngestStatusOut
 router = APIRouter(prefix="/api/ingest", tags=["ingestion"])
 
 
+def _routing_service_healthy(url: str) -> bool:
+    """True only when the service answers 200 AND reports status=ok.
+
+    The routing service returns HTTP 200 with {"status": "degraded"} when its
+    model artifacts are missing or corrupt, so the HTTP code alone would call
+    a broken service healthy.
+    """
+    try:
+        with httpx.Client(timeout=5.0) as client:
+            resp = client.get(f"{url}/health")
+            body = resp.json()
+    except (httpx.HTTPError, ValueError):
+        return False
+    return resp.status_code == 200 and isinstance(body, dict) and body.get("status") == "ok"
+
+
 @router.get("/runs", response_model=list[FetchRunOut])
-def list_runs(limit: int = 20, db: Session = Depends(get_db)):
+def list_runs(limit: int = Query(default=20, ge=1, le=200), db: Session = Depends(get_db)):
     return list(
         db.execute(select(FetchRun).order_by(FetchRun.id.desc()).limit(limit)).scalars()
     )
@@ -39,12 +55,9 @@ def ingest_status(db: Session = Depends(get_db)):
     except httpx.HTTPError:
         middleware_healthy = False
 
-    routing_healthy = None
-    try:
-        with httpx.Client(timeout=5.0) as client:
-            routing_healthy = client.get(f"{settings.routing_service_url}/health").status_code == 200
-    except httpx.HTTPError:
-        routing_healthy = False
+    # the vendor middleware's /health is a plain liveness check (200 = ok);
+    # the routing service distinguishes degraded models in the response body
+    routing_healthy = _routing_service_healthy(settings.routing_service_url)
 
     return IngestStatusOut(
         last_runs=[FetchRunOut.model_validate(r) for r in runs],

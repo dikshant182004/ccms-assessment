@@ -216,3 +216,149 @@ def test_ingest_runs_endpoint_shows_failures(client, db):
     r = client.get("/api/ingest/status")
     assert r.status_code == 200
     assert r.json()["middleware_healthy"] is False  # nothing on :8025 in these tests
+
+
+# ---------------------------------------------------------------- review hardening
+def test_workflow_guards_after_filing_via_api(client, db, school_case_id):
+    """After the counter is filed the case can be neither re-assigned nor
+    re-routed (workflow end state, over HTTP)."""
+    aso1 = school_aso_id(db)
+    with db() as s:
+        case = s.get(Case, school_case_id)
+        other_aso = s.execute(
+            select(User.user_id).where(
+                User.department_id == case.routed_department_id,
+                User.role == "SECTION_ASO",
+                User.user_id != aso1,
+            )
+        ).scalars().first()
+    assert other_aso
+
+    client.post(f"/api/cases/{school_case_id}/assign-aso", json={"aso_user_id": aso1},
+                headers={"X-Acting-User": "U1101"})
+    for milestone in ("sent_for_vetting", "vetted", "secretary_approved", "ca_filed"):
+        client.post(f"/api/cases/{school_case_id}/milestone", json={"milestone": milestone},
+                    headers={"X-Acting-User": aso1})
+    r = client.get(f"/api/cases/{school_case_id}")
+    assert r.json()["status"] == "COUNTER_FILED"
+
+    # no second ASO can be put on the filed case
+    r = client.post(f"/api/cases/{school_case_id}/assign-aso", json={"aso_user_id": other_aso},
+                    headers={"X-Acting-User": "U1101"})
+    assert r.status_code == 409
+    # and the CCMS cell (U0001) cannot re-route it either
+    r = client.post(f"/api/cases/{school_case_id}/route", json={"department": "Public Works"},
+                    headers={"X-Acting-User": "U0001"})
+    assert r.status_code == 409
+    assert "counter-filed" in r.json()["detail"]
+
+
+def test_validation_bounds_and_unknown_department(client, school_case_id):
+    """page_size/limit need lower bounds (Postgres LIMIT -1 means ALL rows);
+    an unknown department must not look like an empty queue."""
+    assert client.get("/api/cases", params={"page_size": 0}).status_code == 422
+    assert client.get("/api/cases", params={"page_size": -5}).status_code == 422
+    assert client.get("/api/departments/School Education/cases",
+                     params={"page_size": 0}).status_code == 422
+    assert client.get("/api/ingest/runs", params={"limit": 0}).status_code == 422
+    assert client.get("/api/ingest/runs", params={"limit": -1}).status_code == 422
+    assert client.get("/api/departments/NoSuchDepartment/queue").status_code == 404
+    assert client.get("/api/departments/NoSuchDepartment/cases").status_code == 404
+
+
+def test_ingest_status_checks_routing_health_body(client, monkeypatch):
+    """The routing service answers 200 + {"status": "degraded"} when its
+    artifacts are missing or corrupt; the HTTP code alone must not read as
+    healthy."""
+    import httpx as _httpx
+
+    real_client = _httpx.Client
+    state = {"routing": "200-ok"}
+
+    def handler(request: _httpx.Request) -> _httpx.Response:
+        if request.url.port == 8010:  # the routing service
+            scenario = state["routing"]
+            if scenario == "200-ok":
+                return _httpx.Response(200, json={"status": "ok"})
+            if scenario == "200-degraded":
+                return _httpx.Response(200, json={"status": "degraded", "detail": "artifacts not trained"})
+            if scenario == "500":
+                return _httpx.Response(500, json={"error": "boom"})
+            if scenario == "garbage":
+                return _httpx.Response(200, text="not json at all")
+            raise _httpx.ConnectError("connection refused")  # unreachable
+        return _httpx.Response(200, json={"status": "ok"})  # vendor middleware
+
+    transport = _httpx.MockTransport(handler)
+    monkeypatch.setattr(_httpx, "Client", lambda **kw: real_client(transport=transport, **kw))
+
+    for scenario, expected in [
+        ("200-ok", True),
+        ("200-degraded", False),  # missing / corrupt artifacts
+        ("500", False),
+        ("garbage", False),      # HTTP 200 but no JSON body
+        ("unreachable", False),
+    ]:
+        state["routing"] = scenario
+        r = client.get("/api/ingest/status")
+        assert r.status_code == 200, scenario
+        body = r.json()
+        assert body["routing_service_healthy"] is expected, scenario
+        assert body["middleware_healthy"] is True, scenario
+
+
+def test_efiling_proxy_error_propagation(client, monkeypatch):
+    """Upstream 4xx must reach the caller (422 validation, 429 throttling are
+    meaningful); 5xx, timeouts and connection failures stay 503 + manual
+    review - never a 200 wrapping an error body."""
+    import httpx as _httpx
+
+    real_client = _httpx.Client
+    state = {"response": (200, {"department": "Revenue and Disaster Management"})}
+
+    def handler(request: _httpx.Request) -> _httpx.Response:
+        if state["response"] == "timeout":
+            raise _httpx.ReadTimeout("timed out")
+        if state["response"] == "unreachable":
+            raise _httpx.ConnectError("connection refused")
+        code, payload = state["response"]
+        return _httpx.Response(code, json=payload)
+
+    transport = _httpx.MockTransport(handler)
+    monkeypatch.setattr(_httpx, "Client", lambda **kw: real_client(transport=transport, **kw))
+
+    body = {"respondents": "R-1 The District Collector, Coimbatore", "prayer": "test"}
+
+    # upstream 200 passes through
+    state["response"] = (200, {"filing_id": "EF1", "department": "Revenue and Disaster Management"})
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 200
+    assert r.json()["department"] == "Revenue and Disaster Management"
+
+    # upstream 422: the validation error is preserved, detail and all
+    upstream_detail = [{"loc": ["body", "respondents"], "msg": "field required"}]
+    state["response"] = (422, {"detail": upstream_detail})
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 422
+    assert r.json()["detail"] == upstream_detail
+
+    # upstream 429: throttling is preserved too
+    state["response"] = (429, {"detail": "rate limited"})
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 429
+
+    # upstream 5xx -> 503 + manual review
+    state["response"] = (500, {"error": "boom"})
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 503
+    assert "manual review" in r.json()["detail"]
+
+    # timeout -> 503
+    state["response"] = "timeout"
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 503
+
+    # connection failure -> 503
+    state["response"] = "unreachable"
+    r = client.post("/api/routing/efiling-suggest", json=body)
+    assert r.status_code == 503

@@ -6,8 +6,8 @@ against the supplied data (`scripts/mine_routing.py`, `scripts/mine_routing2.py`
 `backend/tests/`, `routing_service/tests/`); nothing is taken from the interviews
 or tickets on trust.
 
-All 77 automated tests pass against real PostgreSQL (`pytest backend/tests
-routing_service/tests`, ~72 s), including the full historical dataset
+All 99 automated tests pass against real PostgreSQL (`pytest backend/tests
+routing_service/tests`, ~75 s), including the full historical dataset
 (6,198 High Court rows, 6,528 legacy CCMS rows) and the supplied vendor mock
 middleware end-to-end.
 
@@ -368,3 +368,54 @@ Guardrails, each pinned by a test:
 The Gemini endpoint is mocked in tests (`httpx.MockTransport`): no key and no
 network are needed to run the suite. 89 tests, all passing against real
 PostgreSQL.
+
+## 7. Post-review hardening
+
+A code review of the running system found six real defects; each was verified
+against the code before fixing and is pinned by a test (suite: **99 passed**):
+
+1. **Source-text corrections could be missed.** `_upsert_record()` returned
+   "unchanged" after comparing only the *proceeding* fields, so a feed
+   correction that changed only petitioner/respondent text (every
+   proceeding field identical) never refreshed the canonical case. The
+   source-text refresh now runs before the unchanged decision.
+2. **`fetch_runs.finished_at` recorded the start time** of a successful run,
+   so duration monitoring read ~0. It is now captured after processing,
+   before the audit row commits.
+3. **Routing-service health was read from the HTTP code alone.** The ML
+   service answers 200 + `{"status": "degraded"}` when artifacts are missing
+   (and used to crash with a 500 on corrupt ones); `/api/ingest/status`
+   called that healthy. The backend now requires 200 AND `status=ok`, and
+   the service's `/health` degrades on corrupt artifacts instead of
+   crashing. The vendor middleware's plain-200 liveness check is
+   intentionally unchanged — its contract is the vendor's.
+4. **The e-filing proxy swallowed upstream 4xx into a 200.** A 422
+   validation error (or 429) from the ML service now reaches the caller
+   with its status and detail; 5xx, timeouts and connection failures still
+   map to 503 + "send for manual review".
+5. **ASO assignment ignored the case's state.** Assignment is now possible
+   only from WITH_DEPARTMENT or REJECTED_REASSIGNMENT_REQUIRED — a filed
+   case without an active assignment (the legacy-data shape) could
+   previously move back to WITH_ASO. Manual re-routing is refused once a
+   case is COUNTER_FILED ("routing is final"); the pre-existing
+   active-assignment guard already blocked cross-department moves.
+6. **Validation gaps.** `page_size` (case list, department cases) gained a
+   lower bound (`ge=1` — Postgres `LIMIT -1` meant "all rows"),
+   `/api/ingest/runs` gained `1..200` bounds, and an unknown department in
+   `/api/departments/{name}/queue` returns 404 instead of an empty list
+   indistinguishable from an empty queue.
+
+Deliberately NOT changed (demo scope, production items recorded for the
+deployment milestone):
+
+- **No role-based authorization on officer actions.** `X-Acting-User` is
+  validated against the users table only, so any known user can act in any
+  role, and a missing header acts as `SYSTEM`. This system has no login
+  session (WhatsApp-OTP login is a frontend milestone; the shipped
+  single-page demo uses a user field), and milestone actors (law officer,
+  Secretary) are not CCMS roles at all, so a partial role check would be
+  arbitrary. Production: real authn + role checks (assign = nodal officer,
+  reject = section ASO, route = CCMS cell).
+- **`POST /api/ingest/run` (including `full=true`) is unauthenticated.** It
+  is an operational endpoint; protect it (authn / rate limit) when the
+  deployment milestone lands.

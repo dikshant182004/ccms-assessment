@@ -205,3 +205,49 @@ def test_manual_routing_clears_review_flag(db):
         assert case.needs_review is False
         events = [e.event_type for e in case.events]
         assert "ROUTED_MANUAL" in events
+
+
+def _walk_to_counter_filed(db, school_case, aso_id):
+    with db() as s:
+        workflow.assign_aso(s, school_case, aso_id, "U1101")
+        for milestone in ("sent_for_vetting", "vetted", "secretary_approved", "ca_filed"):
+            workflow.advance_milestone(s, school_case, milestone, aso_id)
+        s.commit()
+
+
+def test_assignment_rejected_after_counter_filed(db, school_case):
+    """A case past assignment (counter filed, no active assignment left - the
+    legacy-data shape) must never move back to WITH_ASO."""
+    from app.models import AssignmentStatus
+
+    aso1, aso2 = _school_aso_ids(db)[:2]
+    _walk_to_counter_filed(db, school_case, aso1)
+    with db() as s:
+        active = s.execute(
+            select(AsoAssignment).where(
+                AsoAssignment.case_id == school_case,
+                AsoAssignment.status == AssignmentStatus.ACTIVE,
+            )
+        ).scalar_one()
+        active.status = AssignmentStatus.RELEASED  # as legacy filed cases look
+        s.commit()
+        case = s.get(Case, school_case)
+        assert case.status == CaseStatus.COUNTER_FILED
+        with pytest.raises(WorkflowError, match="COUNTER_FILED"):
+            workflow.assign_aso(s, school_case, aso2, "U1101")
+        s.rollback()
+
+
+def test_manual_rerouting_rejected_after_filing(db, school_case):
+    """Once the counter is filed, the case's routing is final."""
+    aso1 = _school_aso_ids(db)[0]
+    _walk_to_counter_filed(db, school_case, aso1)
+    with db() as s:
+        case = s.get(Case, school_case)
+        assert case.status == CaseStatus.COUNTER_FILED
+        routed_before = case.routed_department_id
+        with pytest.raises(WorkflowError, match="counter-filed"):
+            workflow.route_manually(s, school_case, "Public Works", "U9999")
+        s.rollback()
+        case = s.get(Case, school_case)
+        assert case.routed_department_id == routed_before

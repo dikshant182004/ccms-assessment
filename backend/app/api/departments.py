@@ -53,6 +53,10 @@ def list_departments(db: Session = Depends(get_db)):
 @router.get("/departments/{name}/queue", response_model=list[CaseOut])
 def department_queue(name: str, db: Session = Depends(get_db)):
     """Nodal-officer view: routed-but-unactioned cases + rejected ones waiting for reassignment."""
+    dept = db.execute(select(Department).where(Department.name == name)).scalar_one_or_none()
+    if dept is None:
+        # an unknown department must not look like an empty queue
+        raise HTTPException(status_code=404, detail=f"unknown department {name!r}")
     return [CaseOut.from_case(c) for c in workflow.nodal_review_queue(db, name)]
 
 
@@ -61,7 +65,7 @@ def department_cases(
     name: str,
     status: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=100, le=500),
+    page_size: int = Query(default=100, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
     dept = db.execute(select(Department).where(Department.name == name)).scalar_one_or_none()

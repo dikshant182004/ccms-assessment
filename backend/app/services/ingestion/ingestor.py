@@ -216,6 +216,7 @@ class Ingestor:
                         )
                     )
 
+                    finished = self.clock()  # completion time, not the start
                     run = FetchRun(
                         source=self.source_kind.value,
                         selection="updated",
@@ -230,7 +231,7 @@ class Ingestor:
                         invalid=invalid,
                         cursor_before=cursor_before,
                         cursor_after=now,
-                        finished_at=started,
+                        finished_at=finished,
                     )
                     session.add(run)
                     session.flush()
@@ -272,6 +273,8 @@ class Ingestor:
 
         new_case = case is None
         new_proceeding = proceeding is None
+        proceeding_changed = new_proceeding  # a new proceeding is a change
+        source_changed = False
 
         if new_case:
             # the canonical case must exist before its proceedings
@@ -320,7 +323,6 @@ class Ingestor:
             )
             session.add(proceeding)
         else:
-            changed = False
             for field, value in (
                 ("case_no", rec.case_no),
                 ("case_type", rec.case_type),
@@ -335,20 +337,29 @@ class Ingestor:
             ):
                 if getattr(proceeding, field) != value:
                     setattr(proceeding, field, value)
-                    changed = True
-            if not changed:
-                return "unchanged"
+                    proceeding_changed = True
 
-        # source-text refresh: never regress to an older re-delivery
+        # source-text refresh runs BEFORE the unchanged decision: a feed
+        # correction that touches only petitioner/respondent text leaves every
+        # proceeding field equal and must still land on the canonical case.
+        # Never regress to an older re-delivery.
         older = (
             rec.source_updated_at is not None
             and case.source_updated_at is not None
             and rec.source_updated_at < case.source_updated_at
         )
         if not older:
-            case.court = rec.court
-            case.petitioner_name = rec.petitioner_name
-            case.respondents = rec.respondents
+            for field, value in (
+                ("court", rec.court),
+                ("petitioner_name", rec.petitioner_name),
+                ("respondents", rec.respondents),
+            ):
+                if getattr(case, field) != value:
+                    setattr(case, field, value)
+                    source_changed = True
+
+        if not proceeding_changed and not source_changed:
+            return "unchanged"
 
         # (re)pick the main proceeding and sync canonical source fields
         proceedings = list(

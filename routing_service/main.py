@@ -87,8 +87,10 @@ def health():
                 "stage2_grouped": r.metrics.get("stage2_oof", {}).get("grouped"),
             },
         }
-    except HTTPException:
-        return {"status": "degraded", "detail": "artifacts not trained"}
+    except HTTPException as exc:
+        return {"status": "degraded", "detail": exc.detail}
+    except Exception as exc:  # corrupt/unreadable artifacts must not crash /health
+        return {"status": "degraded", "detail": f"{exc.__class__.__name__}: {exc}"}
 
 
 @app.get("/api/v1/rules")

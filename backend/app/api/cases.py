@@ -66,7 +66,7 @@ def list_cases(
     hearing_to: date | None = None,
     q: str | None = None,
     page: int = Query(default=1, ge=1),
-    page_size: int = Query(default=50, le=500),
+    page_size: int = Query(default=50, ge=1, le=500),
     db: Session = Depends(get_db),
 ):
     stmt = select(Case)

@@ -205,3 +205,37 @@ def test_unlabelled_predictions_cover_all_500(router):
     report = (ARTIFACTS_DIR / "review_report.md").read_text()
     assert "least-sure" in report.lower() or "Predicted NOT state" in report
     assert "PREDICTIONS" in report, "must not present unlabelled output as verified truth"
+
+
+# ---------------------------------------------------------------- health when degraded
+def test_health_degraded_when_artifacts_missing(tmp_path, monkeypatch):
+    """No artifacts -> HTTP 200 + status=degraded (never a false 'ok')."""
+    from routing_service import main as main_mod
+
+    monkeypatch.setattr(main_mod, "router_obj", None)
+    monkeypatch.setattr(main_mod, "ARTIFACTS_DIR", tmp_path)
+    client = TestClient(app)
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "degraded"
+    assert "artifacts" in body["detail"]
+
+
+def test_health_degraded_when_artifacts_corrupt(tmp_path, monkeypatch):
+    """Corrupt joblib files must degrade /health, not crash it with a 500."""
+    from routing_service import main as main_mod
+
+    for name in ("state_vectorizer.joblib", "state_clf.joblib",
+                 "dept_vectorizer.joblib", "dept_clf.joblib"):
+        (tmp_path / name).write_bytes(b"this is not a joblib file")
+    (tmp_path / "thresholds.json").write_text("{}")
+    (tmp_path / "metrics.json").write_text("{}")
+    monkeypatch.setattr(main_mod, "router_obj", None)
+    monkeypatch.setattr(main_mod, "ARTIFACTS_DIR", tmp_path)
+    client = TestClient(app)
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "degraded"
+    assert body["detail"]
