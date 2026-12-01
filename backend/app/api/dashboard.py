@@ -1,0 +1,158 @@
+"""Efficient aggregate queries for the Deputy Secretary dashboard."""
+from __future__ import annotations
+
+from datetime import date, datetime, timedelta
+from statistics import median
+
+from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import AsoAssignment, Case, CaseStatus, Department
+
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+
+def _duration_days(start: datetime | None, end: datetime | None) -> float | None:
+    if start is None or end is None:
+        return None
+    days = (end - start).total_seconds() / 86400
+    return days if days >= 0 else None
+
+
+def build_dashboard_summary(db: Session, *, today: date | None = None) -> dict:
+    """Build a bounded number of aggregate queries; never fetch all cases for counts.
+
+    Delay medians are computed from real timestamp pairs on canonical cases.
+    A stage with no complete observations returns median_days=None and
+    sample_count=0 rather than presenting an estimate as measured data.
+    """
+    today = today or date.today()
+    total = db.scalar(select(func.count(Case.id))) or 0
+    review_count = db.scalar(select(func.count(Case.id)).where(Case.needs_review.is_(True))) or 0
+    not_decided = db.scalar(
+        select(func.count(Case.id)).where(Case.status.in_([CaseStatus.NOT_DECIDED, CaseStatus.AWAITING_REVIEW]))
+    ) or 0
+    open_count = db.scalar(select(func.count(Case.id)).where(Case.status != CaseStatus.COUNTER_FILED)) or 0
+    hearings_today = db.scalar(
+        select(func.count(Case.id)).where(Case.first_hearing_date == today)
+    ) or 0
+    hearings_next_7_days = db.scalar(
+        select(func.count(Case.id)).where(
+            Case.first_hearing_date >= today,
+            Case.first_hearing_date <= today + timedelta(days=7),
+        )
+    ) or 0
+    overdue_counters = db.scalar(
+        select(func.count(Case.id)).where(
+            Case.ca_due_date < today,
+            Case.ca_filed_at.is_(None),
+        )
+    ) or 0
+
+    status_rows = db.execute(
+        select(Case.status, func.count(Case.id)).group_by(Case.status)
+    ).all()
+    status_counts = [
+        {"status": str(getattr(status, "value", status)), "count": int(count)}
+        for status, count in status_rows
+    ]
+
+    dept_rows = db.execute(
+        select(
+            Department.name,
+            func.count(Case.id),
+            func.count(Case.id).filter(Case.status != CaseStatus.COUNTER_FILED),
+            func.count(Case.id).filter(Case.needs_review.is_(True)),
+        )
+        .outerjoin(Case, Case.routed_department_id == Department.id)
+        .group_by(Department.id, Department.name)
+        .order_by(func.count(Case.id).desc(), Department.name)
+    ).all()
+    departments = [
+        {"name": name, "total": int(total_cases), "open": int(open_cases), "review": int(review_cases)}
+        for name, total_cases, open_cases, review_cases in dept_rows
+    ]
+
+    assigned = (
+        select(AsoAssignment.case_id, func.min(AsoAssignment.assigned_at).label("assigned_at"))
+        .group_by(AsoAssignment.case_id)
+        .subquery()
+    )
+    timing_rows = db.execute(
+        select(
+            Case.received_at,
+            Case.routed_at,
+            Case.admin_actioned_at,
+            assigned.c.assigned_at,
+            Case.sent_for_vetting_at,
+            Case.vetted_at,
+            Case.secretary_approved_at,
+            Case.ca_filed_at,
+        ).outerjoin(assigned, assigned.c.case_id == Case.id)
+    ).all()
+    stage_specs = [
+        ("Received → routed", 0, 1),
+        ("Routed → department action", 1, 2),
+        ("Department action → ASO assigned", 2, 3),
+        ("ASO assigned → sent for vetting", 3, 4),
+        ("Sent for vetting → vetted", 4, 5),
+        ("Vetted → Secretary approval", 5, 6),
+        ("Secretary approval → counter filed", 6, 7),
+    ]
+    delays = []
+    for label, start_idx, end_idx in stage_specs:
+        samples = [
+            value for row in timing_rows
+            if (value := _duration_days(row[start_idx], row[end_idx])) is not None
+        ]
+        delays.append({
+            "stage": label,
+            "median_days": round(median(samples), 2) if samples else None,
+            "sample_count": len(samples),
+        })
+
+    senthil = db.execute(
+        select(Case).where(Case.case_no == "WP/47321/2026").limit(1)
+    ).scalar_one_or_none()
+    senthil_case = None
+    if senthil:
+        senthil_case = {
+            "id": senthil.id,
+            "case_no": senthil.case_no,
+            "petitioner_name": senthil.petitioner_name,
+            "department": senthil.routed_department.name if senthil.routed_department else None,
+            "status": str(getattr(senthil.status, "value", senthil.status)),
+            "hearing_date": senthil.first_hearing_date.isoformat() if senthil.first_hearing_date else None,
+        }
+
+    recent = db.execute(
+        select(Case).order_by(Case.received_at.desc(), Case.id.desc()).limit(8)
+    ).scalars().all()
+    recent_cases = [{
+        "id": c.id, "case_no": c.case_no, "petitioner_name": c.petitioner_name,
+        "department": c.routed_department.name if c.routed_department else None,
+        "status": str(getattr(c.status, "value", c.status)),
+        "hearing_date": c.first_hearing_date.isoformat() if c.first_hearing_date else None,
+    } for c in recent]
+
+    return {
+        "as_of": today.isoformat(),
+        "totals": {
+            "cases": int(total), "open": int(open_count), "needs_review": int(review_count),
+            "not_decided": int(not_decided), "hearings_today": int(hearings_today),
+            "hearings_next_7_days": int(hearings_next_7_days), "overdue_counters": int(overdue_counters),
+        },
+        "status_counts": status_counts,
+        "departments": departments,
+        "delays": delays,
+        "senthil_case": senthil_case,
+        "recent_cases": recent_cases,
+        "delay_method": "Median elapsed calendar days between recorded milestone timestamps; incomplete or negative intervals are excluded.",
+    }
+
+
+@router.get("/summary")
+def dashboard_summary(db: Session = Depends(get_db)):
+    return build_dashboard_summary(db)
