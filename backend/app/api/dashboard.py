@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import AsoAssignment, Case, CaseStatus, Department
+from app.models import AsoAssignment, Case, CaseStatus, Department, LegacyCcmsCase
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -24,8 +24,9 @@ def _duration_days(start: datetime | None, end: datetime | None) -> float | None
 def build_dashboard_summary(db: Session, *, today: date | None = None) -> dict:
     """Build a bounded number of aggregate queries; never fetch all cases for counts.
 
-    Delay medians are computed from real timestamp pairs on canonical cases.
-    A stage with no complete observations returns median_days=None and
+    Delay medians are computed from recorded timestamp pairs on canonical cases.
+    The legacy import's received_at fallback is deliberately excluded from the
+    ASO-assignment milestone. A stage with no complete observations returns median_days=None and
     sample_count=0 rather than presenting an estimate as measured data.
     """
     today = today or date.today()
@@ -78,23 +79,62 @@ def build_dashboard_summary(db: Session, *, today: date | None = None) -> dict:
         for name, total_cases, open_cases, review_cases in dept_rows
     ]
 
-    assigned = (
-        select(AsoAssignment.case_id, func.min(AsoAssignment.assigned_at).label("assigned_at"))
+    # Do not use the legacy import's fallback assigned_at=received_at as a
+    # measured milestone. Prefer the raw source timestamp when present; use
+    # actual non-legacy assignment timestamps for cases assigned in CCMS.
+    assigned_by_case: dict[int, datetime] = {}
+    legacy_assignment_rows = db.execute(
+        select(LegacyCcmsCase.canonical_case_id, LegacyCcmsCase.aso_assigned_at)
+        .where(
+            LegacyCcmsCase.canonical_case_id.is_not(None),
+            LegacyCcmsCase.aso_assigned_at.is_not(None),
+        )
+    ).all()
+    for case_id, raw_value in legacy_assignment_rows:
+        parsed = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                parsed = datetime.strptime(str(raw_value).strip(), fmt)
+                break
+            except ValueError:
+                continue
+        if parsed is not None and (case_id not in assigned_by_case or parsed < assigned_by_case[case_id]):
+            assigned_by_case[case_id] = parsed
+
+    current_assignment_rows = db.execute(
+        select(AsoAssignment.case_id, func.min(AsoAssignment.assigned_at))
+        .where(AsoAssignment.source != "LEGACY")
         .group_by(AsoAssignment.case_id)
-        .subquery()
-    )
+    ).all()
+    for case_id, assigned_at in current_assignment_rows:
+        if assigned_at is not None and case_id not in assigned_by_case:
+            assigned_by_case[case_id] = assigned_at
+
     timing_rows = db.execute(
         select(
+            Case.id,
             Case.received_at,
             Case.routed_at,
             Case.admin_actioned_at,
-            assigned.c.assigned_at,
             Case.sent_for_vetting_at,
             Case.vetted_at,
             Case.secretary_approved_at,
             Case.ca_filed_at,
-        ).outerjoin(assigned, assigned.c.case_id == Case.id)
+        )
     ).all()
+    timing_rows = [
+        (
+            row.received_at,
+            row.routed_at,
+            row.admin_actioned_at,
+            assigned_by_case.get(row.id),
+            row.sent_for_vetting_at,
+            row.vetted_at,
+            row.secretary_approved_at,
+            row.ca_filed_at,
+        )
+        for row in timing_rows
+    ]
     stage_specs = [
         ("Received → routed", 0, 1),
         ("Routed → department action", 1, 2),
