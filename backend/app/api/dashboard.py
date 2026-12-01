@@ -1,7 +1,7 @@
 """Efficient aggregate queries for the Deputy Secretary dashboard."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from statistics import median
 
 from fastapi import APIRouter, Depends
@@ -29,7 +29,7 @@ def build_dashboard_summary(db: Session, *, today: date | None = None) -> dict:
     ASO-assignment milestone. A stage with no complete observations returns median_days=None and
     sample_count=0 rather than presenting an estimate as measured data.
     """
-    today = today or date.today()
+    # Court deadlines and hearing dates use Indian Standard Time, regardless\n    # of whether the deployment host itself runs in UTC.\n    today = today or datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
     totals = db.execute(select(
         func.count(Case.id).label("cases"),
         func.count(Case.id).filter(Case.needs_review.is_(True)).label("needs_review"),
