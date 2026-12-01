@@ -172,8 +172,8 @@
 <nav aria-label="Main navigation">
   <button data-tab="workspace" class="on">My workspace</button>
   <button data-tab="dash" id="nav-dash">Executive dashboard</button>
-  <button data-tab="cases">All cases</button>
-  <button data-tab="depts">Departments</button>
+  <button data-tab="cases" id="nav-cases">All cases</button>
+  <button data-tab="depts" id="nav-depts">Departments</button>
   <button data-tab="review" id="nav-review">Human review</button>
   <button data-tab="assist">Assistant</button>
 </nav>
@@ -276,6 +276,9 @@ function setProfile(value){
   if(value==="DEPUTY_SECRETARY")profile={user_id:"",role:value,department:null,designation:"Deputy Secretary"};
   else {const u=users.find(x=>x.user_id===value);if(!u)return;profile={...u};}
   $("#nav-dash").hidden=profile.role!=="DEPUTY_SECRETARY";
+  const officerScoped=profile.role==="DEPT_ADMIN"||profile.role==="SECTION_ASO";
+  $("#nav-cases").hidden=officerScoped;
+  $("#nav-depts").hidden=officerScoped;
   $("#nav-review").hidden=!(profile.role==="CCMS_CELL"||profile.role==="DEPUTY_SECRETARY");
   $("#role-select").setAttribute("aria-label","Preview "+roleName(profile.role)+" screen");
   tab("workspace");
@@ -371,8 +374,8 @@ async function loadDash(){
     const status=d.status_counts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count),smax=Math.max(1,...status.map(x=>x.count));
     $("#status-chart").innerHTML=status.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(SLABEL[x.status]||x.status)+'</span><div class="bar-track" role="img" aria-label="'+esc(x.count)+' cases"><div class="bar-fill" style="width:'+(100*x.count/smax)+'%"></div></div><span class="bar-value">'+x.count+'</span></div>').join("")||'<div class="empty">No case records.</div>';
     const delays=d.delays.filter(x=>x.sample_count>0),dmax=Math.max(1,...delays.map(x=>x.median_days||0));
-    $("#delay-chart").innerHTML=delays.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(x.stage)+'</span><div class="bar-track" role="img" aria-label="Median '+x.median_days+' days from '+x.sample_count+' observations"><div class="bar-fill" style="width:'+(100*(x.median_days||0)/dmax)+'%"></div></div><span class="bar-value">'+x.median_days+'d</span></div>').join("")||'<div class="empty">No complete timestamp pairs are available yet.</div>';
-    $("#delay-method").textContent=d.delay_method+" Each stage shows its own sample count on focus; incomplete pairs are excluded.";
+    $("#delay-chart").innerHTML=delays.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(x.stage)+' <small>n='+x.sample_count+'</small></span><div class="bar-track" role="img" aria-label="Median '+x.median_days+' days from '+x.sample_count+' observations"><div class="bar-fill" style="width:'+(100*(x.median_days||0)/dmax)+'%"></div></div><span class="bar-value">'+x.median_days+'d</span></div>').join("")||'<div class="empty">No complete timestamp pairs are available yet.</div>';
+    $("#delay-method").textContent=d.delay_method+" Sample count is shown beside each stage; incomplete pairs are excluded.";
     const top=d.departments.slice(0,10),m=Math.max(1,...top.map(x=>x.total));
     $("#department-chart").innerHTML=top.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(x.name)+'</span><div class="bar-track" role="img" aria-label="'+x.total+' cases"><div class="bar-fill" style="width:'+(100*x.total/m)+'%"></div></div><span class="bar-value">'+x.total+'</span></div>').join("");
     if(d.senthil_case){
