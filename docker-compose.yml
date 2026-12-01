@@ -1,18 +1,19 @@
-# Local development stack. Production: managed PostgreSQL + a web service +
-# a background worker (Render/Railway); see README.md "Deployment".
+# Local development and single-VM deployment stack.
+# On EC2, expose only ports 22 (restricted SSH) and 80 (Caddy) in the security group.
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
-      POSTGRES_USER: ccms
-      POSTGRES_PASSWORD: ccms
-      POSTGRES_DB: ccms
+      POSTGRES_USER: ${POSTGRES_USER:-ccms}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ccms}
+      POSTGRES_DB: ${POSTGRES_DB:-ccms}
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ccms -d ccms"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ccms} -d ${POSTGRES_DB:-ccms}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -20,7 +21,7 @@ services:
   migrate:
     build: .
     environment: &backend_env
-      CCMS_DATABASE_URL: postgresql+psycopg://ccms:ccms@db:5432/ccms
+      CCMS_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-ccms}:${POSTGRES_PASSWORD:-ccms}@db:5432/${POSTGRES_DB:-ccms}
       CCMS_MIDDLEWARE_URL: http://mock-middleware:8025
       CCMS_ROUTING_SERVICE_URL: http://routing:8010
     command: ["alembic", "upgrade", "head"]
@@ -30,12 +31,14 @@ services:
 
   backend:
     build: .
+    restart: unless-stopped
     environment:
       <<: *backend_env
-      # Set CCMS_ASSISTANT_API_KEY in the root .env file (or shell environment).
+      # Set CCMS_ASSISTANT_API_KEY in the root .env file.
       # Keep the key server-side; it is never exposed to the browser.
       CCMS_ASSISTANT_API_KEY: ${CCMS_ASSISTANT_API_KEY:-}
       CCMS_ASSISTANT_MODEL: ${CCMS_ASSISTANT_MODEL:-gemini-3.5-flash-lite}
+      CCMS_AUTO_CREATE_TABLES: "false"
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
@@ -46,8 +49,9 @@ services:
         condition: service_completed_successfully
 
   scheduler:
-    # dedicated ingestion worker process (APScheduler); NOT inside the web app
+    # Dedicated ingestion worker process (APScheduler); not inside the web app.
     build: .
+    restart: unless-stopped
     environment: *backend_env
     command: ["python", "-m", "app.workers.scheduler"]
     depends_on:
@@ -60,19 +64,35 @@ services:
     build:
       context: .
       dockerfile: routing.Dockerfile
+    restart: unless-stopped
     ports:
       - "8010:8010"
     depends_on:
       - backend
 
   mock-middleware:
-    # local stand-in for the High Court feed (the supplied vendor mock,
-    # with its realistic failures and re-deliveries)
+    # Local stand-in for the High Court feed (vendor mock, including realistic failures/re-deliveries).
     build: .
+    restart: unless-stopped
     command: ["python", "../code/mock_hc_middleware.py"]
     working_dir: /app/code
     ports:
       - "8025:8025"
 
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_started
+
 volumes:
   pgdata:
+  caddy_data:
+  caddy_config:
