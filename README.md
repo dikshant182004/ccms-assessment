@@ -89,11 +89,14 @@ works on a phone.
 
 The assistant answers questions about cases, departments, hearings and
 workflow, grounded in retrieved CCMS records. It is off until you give it a
-key (it answers 503 with a clear message instead of guessing):
+key (it answers 503 with a clear message instead of guessing). Configure the
+key in the server environment; for Docker Compose, put it in the repository
+root `.env` file so Compose can pass it into the backend container:
 
 ```bash
 export CCMS_ASSISTANT_API_KEY='your-gemini-api-key'   # server-side only, never sent to the browser
-# export CCMS_ASSISTANT_MODEL='gemini-2.0-flash'      # override if your key needs another model id
+# Optional override; default is gemini-3.5-flash-lite
+export CCMS_ASSISTANT_MODEL='gemini-3.5-flash-lite'
 ```
 
 Guardrails (all covered by tests): answers only from retrieved records;
@@ -175,6 +178,5 @@ WhatsApp traffic is login OTPs), and deployment.
 
 Known limitations: the officer-facing screens are API-only until milestone 4;
 the ML department classifier is a baseline (TF-IDF + Logistic Regression) with
-grouped-CV evidence; the labelled dataset is fully covered by the
-deterministic rules, so the ML numbers measure the fallback, not the system
-ceiling.
+grouped-CV evidence; the labelled dataset is fully covered by the deterministic
+rules, so the ML numbers measure the fallback, not the system ceiling.
