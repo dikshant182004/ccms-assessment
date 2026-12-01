@@ -468,3 +468,41 @@ def test_dashboard_summary_uses_aggregates_and_returns_measured_delays(client, s
     assert summary["senthil_case"] is None
     assert "Median elapsed calendar days" in summary["delay_method"]
     assert all("sample_count" in stage and "median_days" in stage for stage in summary["delays"])
+
+
+
+def test_human_review_routes_unmatched_government_respondent(client, db):
+    """An unmatched government respondent can be explicitly routed and audited."""
+    Ingestor(
+        db,
+        FakeSource([make_record(respondents="R-1 The Executive Engineer, Mystery Board, Hosur")]),
+        settings=SETTINGS,
+    ).run(until=datetime(2026, 11, 20, 12, 0))
+    with db() as s:
+        case = s.execute(select(Case)).scalar_one()
+        case_id = case.id
+        assert case.needs_review is True
+        assert case.routed_department_id is None
+
+    response = client.post(
+        f"/api/review/{case_id}/resolve",
+        json={
+            "department": "Public Works",
+            "resolution_note": "Verified respondent authority and routed to Public Works.",
+        },
+        headers={"X-Acting-User": "U0001"},
+    )
+    assert response.status_code == 200
+    with db() as s:
+        case = s.get(Case, case_id)
+        assert case.routed_department.name == "Public Works"
+        assert case.status == CaseStatus.WITH_DEPARTMENT
+        assert case.needs_review is False
+        event = s.execute(
+            select(CaseEvent).where(
+                CaseEvent.case_id == case_id,
+                CaseEvent.event_type == "HUMAN_REVIEW_RESOLVED",
+            )
+        ).scalar_one()
+        assert event.detail["department"] == "Public Works"
+        assert event.detail["previous_reason"] == "UNMATCHED_GOVERNMENT_RESPONDENT"
