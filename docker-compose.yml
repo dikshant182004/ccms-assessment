@@ -30,7 +30,12 @@ services:
 
   backend:
     build: .
-    environment: *backend_env
+    environment:
+      <<: *backend_env
+      # Set CCMS_ASSISTANT_API_KEY in the root .env file (or shell environment).
+      # Keep the key server-side; it is never exposed to the browser.
+      CCMS_ASSISTANT_API_KEY: ${CCMS_ASSISTANT_API_KEY:-}
+      CCMS_ASSISTANT_MODEL: ${CCMS_ASSISTANT_MODEL:-gemini-3.5-flash-lite}
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
     ports:
       - "8000:8000"
