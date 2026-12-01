@@ -145,7 +145,7 @@ def review_options(case_id: int, db: Session = Depends(get_db)):
         select(LegacyCcmsCase.case_no)
         .where(LegacyCcmsCase.canonical_case_id == case_id, LegacyCcmsCase.conflict.is_(True))
     )
-    candidate_ids = db.execute(
+    candidate_ids = set(db.execute(
         select(LegacyCcmsCase.aso_user_id)
         .where(
             LegacyCcmsCase.canonical_case_id == case_id,
@@ -153,7 +153,11 @@ def review_options(case_id: int, db: Session = Depends(get_db)):
             LegacyCcmsCase.aso_user_id.is_not(None),
         )
         .distinct()
-    ).scalars().all()
+    ).scalars().all())
+    # The import marks the non-selected conflicting rows; include the current
+    # deterministic assignment as a candidate so a reviewer can retain it.
+    if case.aso_user_id:
+        candidate_ids.add(case.aso_user_id)
     candidates = db.execute(
         select(User, Department.name)
         .outerjoin(Department, User.department_id == Department.id)
@@ -196,6 +200,8 @@ def resolve_review(
         raise HTTPException(status_code=404, detail=f"case {case_id} not found")
     if not case.needs_review:
         raise HTTPException(status_code=409, detail="case is not awaiting human review")
+    if len(body.resolution_note.strip()) < 5:
+        raise HTTPException(status_code=422, detail="resolution note must contain at least 5 non-space characters")
     actor = _review_actor(db, x_acting_user)
     reason = case.review_reason or ""
 
