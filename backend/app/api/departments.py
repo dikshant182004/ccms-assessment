@@ -1,7 +1,7 @@
 """Department and review-queue endpoints."""
 from __future__ import annotations
 
-from datetime import datetime\n\nfrom fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import AsoAssignment, AssignmentStatus, Case, CaseEvent, CaseStatus, Department, DepartmentAlias, LegacyCcmsCase, User, UserRole
 from app.schemas.case import CaseOut, UserOut
-from app.services.workflow import service as workflow\nfrom app.services.workflow.service import WorkflowError\nfrom app.util import utcnow
+from app.services.workflow import service as workflow
+from app.services.workflow.service import WorkflowError
+from app.util import utcnow
 
 router = APIRouter(prefix="/api", tags=["departments"])
 
