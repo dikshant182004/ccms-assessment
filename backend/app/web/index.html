@@ -372,7 +372,7 @@ async function loadDash(){
   try{
     const d=await api("/dashboard/summary"),t=d.totals;
     $("#dash-asof").textContent="As of "+fdate(d.as_of);
-    $("#dashboard-metrics").innerHTML=metric("Total cases",t.cases.toLocaleString())+metric("Open cases",t.open.toLocaleString())+metric("Needs human review",t.needs_review.toLocaleString())+metric("Hearings in next 7 days",t.hearings_next_7_days.toLocaleString())+metric("Overdue counter deadlines",t.overdue_counters.toLocaleString());
+    $("#dashboard-metrics").innerHTML=metric("Total cases",t.cases.toLocaleString())+metric("Open cases",t.open.toLocaleString())+metric("Needs human review",t.needs_review.toLocaleString())+metric("Not decided",t.not_decided.toLocaleString())+metric("Hearings today",t.hearings_today.toLocaleString())+metric("Hearings in next 7 days",t.hearings_next_7_days.toLocaleString())+metric("Overdue counter deadlines",t.overdue_counters.toLocaleString());
     const status=d.status_counts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count),smax=Math.max(1,...status.map(x=>x.count));
     $("#status-chart").innerHTML=status.map(x=>'<div class="bar-row"><span class="bar-label">'+esc(SLABEL[x.status]||x.status)+'</span><div class="bar-track" role="img" aria-label="'+esc(x.count)+' cases"><div class="bar-fill" style="width:'+(100*x.count/smax)+'%"></div></div><span class="bar-value">'+x.count+'</span></div>').join("")||'<div class="empty">No case records.</div>';
     const delays=d.delays.filter(x=>x.sample_count>0),dmax=Math.max(1,...delays.map(x=>x.median_days||0));
