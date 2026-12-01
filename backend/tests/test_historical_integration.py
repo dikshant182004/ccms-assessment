@@ -278,8 +278,8 @@ def mock_middleware(historical_db):
         [sys.executable, str(REPO / "code" / "mock_hc_middleware.py")],
         env=env,
         cwd=str(REPO / "code"),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         text=True,
     )
     base = f"http://127.0.0.1:{port}"
@@ -288,7 +288,7 @@ def mock_middleware(historical_db):
             # Do not mistake a successful response from another process for
             # our server; the subprocess must still be alive.
             if proc.poll() is not None:
-                output = proc.stdout.read() if proc.stdout else ""
+                output = proc.stderr.read() if proc.stderr else ""
                 raise RuntimeError(
                     f"vendor mock middleware exited during startup (code={proc.returncode}):\n{output}"
                 )
@@ -300,7 +300,7 @@ def mock_middleware(historical_db):
                 pass
             time.sleep(0.25)
         else:
-            output = proc.stdout.read() if proc.stdout and proc.poll() is not None else ""
+            output = proc.stderr.read() if proc.stderr and proc.poll() is not None else ""
             raise RuntimeError(
                 f"vendor mock middleware did not become healthy on {base}; "
                 f"process_alive={proc.poll() is None}.\n{output}"
@@ -314,8 +314,8 @@ def mock_middleware(historical_db):
             except subprocess.TimeoutExpired:
                 proc.kill()
                 proc.wait(timeout=5)
-        if proc.stdout:
-            proc.stdout.close()
+        if proc.stderr:
+            proc.stderr.close()
 
 
 def test_original_failure_reproduced_and_fixed_against_real_middleware(historical_db, mock_middleware):
