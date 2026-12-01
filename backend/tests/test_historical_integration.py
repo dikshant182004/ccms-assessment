@@ -407,3 +407,29 @@ def test_scheduler_once_cli_runs_a_real_fetch(historical_db, mock_middleware):
         last = s.execute(select(FetchRun).order_by(FetchRun.id.desc())).scalars().first()
     assert last.status == "SUCCESS"
     assert last.source == "API"
+
+
+
+def test_dashboard_analytics_are_computed_from_the_real_historical_pack(historical_db):
+    """Regression: dashboard counts, Senthil's case and delay samples use the supplied CSV pack."""
+    from app.api.dashboard import build_dashboard_summary
+
+    Session, _, _, _ = historical_db
+    with Session() as session:
+        summary = build_dashboard_summary(session, today=__import__("datetime").date(2026, 12, 1))
+
+    assert summary["totals"]["cases"] == 4997
+    assert len(summary["departments"]) == 38
+    assert sum(d["total"] for d in summary["departments"]) == 4997
+    assert summary["senthil_case"] is not None
+    assert summary["senthil_case"]["case_no"] == "WP/47321/2026"
+    assert summary["senthil_case"]["department"] == "Public"
+    assert summary["senthil_case"]["petitioner_name"]
+    assert summary["delay_method"].startswith("Median elapsed calendar days")
+    assert any(stage["sample_count"] > 0 for stage in summary["delays"]), (
+        "the historical pack must supply actual milestone pairs for delay analytics"
+    )
+    for stage in summary["delays"]:
+        if stage["sample_count"]:
+            assert isinstance(stage["median_days"], (int, float))
+            assert stage["median_days"] >= 0
